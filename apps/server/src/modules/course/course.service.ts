@@ -1,4 +1,5 @@
 import { type IDiscussionSource } from '@repo/shared/interfaces';
+import { type ILessonNotes, listConceptCards } from '@repo/shared/utils';
 import { getTransformedBaseFields } from '@database/base.transform';
 import { MaterialService } from '@modules/material/material.service';
 import { MeetService } from '@modules/meet/meet.service';
@@ -508,6 +509,60 @@ export class CourseService {
       .lean<CourseModuleDocument>();
     if (!courseModule) return null;
     return this.testPaperService.getSectionsWithQuestions(course.org, testPaperId);
+  }
+
+  /**
+   * Every lesson's concept cards, in course order, for the notes a learner revises before a test.
+   * The same checks as reading the lessons, and only the cards travel: not 40 lesson bodies.
+   */
+  async getCourseNotes(org: Types.ObjectId, courseId: string): Promise<ILessonNotes[] | null> {
+    const course = await this.getVisibleCourse(org, courseId);
+    if (!course) return null;
+    if (!(await this.canOpen(course))) throw new ForbiddenException('Enrol in this course to read its notes.');
+    const courseModules = await this.courseModuleModel
+      .find({ course: courseId, _deleted: { $ne: true } })
+      .sort({ day: 1 })
+      .lean<CourseModuleDocument[]>();
+    const ids = [...new Set(courseModules.flatMap((courseModule) => (courseModule.materials ?? []).map(String)))];
+    const materials = new Map(
+      (await this.materialService.getByIds(course.org, ids)).map((material) => [material._id, material]),
+    );
+    return courseModules.flatMap((courseModule) =>
+      (courseModule.materials ?? []).flatMap((id) => {
+        const material = materials.get(String(id));
+        const cards = listConceptCards(material?.content?.doc ?? null);
+        if (!material || !cards.length) return [];
+        return [
+          {
+            courseModule: String(courseModule._id),
+            moduleName: courseModule.name,
+            week: courseModule.week ?? null,
+            theme: courseModule.subtitle ?? '',
+            material: material._id,
+            name: material.name,
+            cards,
+          },
+        ];
+      }),
+    );
+  }
+
+  /**
+   * A lesson as a learner reached it through a course, for grading their answers: the course is
+   * visible to the caller, open to them, and holds the lesson, which is then read under the course
+   * owner's organization — the same checks as sitting one of its papers. Null when any fails.
+   */
+  async getCourseLesson(
+    org: Types.ObjectId,
+    courseId: string,
+    materialId: string,
+  ): Promise<{ material: MaterialDto; courseModule: string } | null> {
+    const course = await this.getVisibleCourse(org, courseId);
+    if (!course || !(await this.canOpen(course))) return null;
+    const courseModule = await this.findModuleHolding(courseId, { material: materialId });
+    if (!courseModule) return null;
+    const material = await this.materialService.findById(course.org, materialId);
+    return material ? { material, courseModule: String(courseModule._id) } : null;
   }
 
   /** The module of `courseId` that holds the lesson or paper, or null when the course has no such item. */

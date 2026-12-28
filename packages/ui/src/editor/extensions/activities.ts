@@ -234,6 +234,7 @@ const CheckOption = Node.create({
       parseHTML: (element: HTMLElement) => element.getAttribute('data-correct') === 'true',
       renderHTML: (attributes: Record<string, unknown>) => ({ 'data-correct': String(attributes.correct === true) }),
     },
+    feedback: dataAttribute('feedback', ''),
   }),
   parseHTML: () => [{ tag: `div[data-activity="${CHECK_OPTION_NODE}"]` }],
   renderHTML: ({ HTMLAttributes }) => [
@@ -243,7 +244,7 @@ const CheckOption = Node.create({
   ],
   addNodeView: () =>
     ReactNodeViewRenderer(CheckOptionNodeView, {
-      stopEvent: ({ event }: { event: Event }) => !!(event.target as HTMLElement | null)?.closest('button'),
+      stopEvent: ({ event }: { event: Event }) => !!(event.target as HTMLElement | null)?.closest('button, input'),
     }),
 });
 
@@ -287,12 +288,13 @@ export const ActivityExtensions = [
   }),
   frameNode({ name: REVEAL_PROMPT_NODE, content: 'block+', label: 'Question', isPart: true }),
   frameNode({ name: REVEAL_ANSWER_NODE, content: 'block+', label: 'Answer (hidden until shown)', isPart: true }),
+  // `skill` and `hint` come from Markdown (`::: check skill=… hint="…"`) and are kept through edits.
   frameNode({
     name: CHECK_NODE,
     content: `${CHECK_PROMPT_NODE} ${CHECK_OPTION_NODE}{2,6} ${CHECK_WHY_NODE}?`,
     label: 'Quick check',
     isPart: false,
-  }),
+  }).extend({ addAttributes: () => ({ skill: dataAttribute('skill', ''), hint: dataAttribute('hint', '') }) }),
   frameNode({ name: CHECK_PROMPT_NODE, content: 'block+', label: 'Question', isPart: true }),
   CheckOption,
   frameNode({ name: CHECK_WHY_NODE, content: 'block+', label: 'Why (shown when answered right)', isPart: true }),

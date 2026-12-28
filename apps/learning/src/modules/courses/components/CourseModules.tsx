@@ -1,3 +1,4 @@
+import { CourseNotesContent } from '@modules/notes';
 import { PositionType } from '@repo/shared/enums';
 import { Breadcrumb, Button, type IBreadcrumbItem, Link, Modal } from '@repo/ui/app';
 import { Badge, Progress } from '@repo/ui/core';
@@ -67,6 +68,7 @@ export const CourseModules = () => {
     setIsCourseOutlineHidden: setIsOutlineHidden,
     selectedCourseModuleId,
     selectedTestPaperId,
+    isCourseNotesOpen,
   } = useSelectorLookups();
 
   if (!selectedCourse) return null;
@@ -172,7 +174,7 @@ export const CourseModules = () => {
             <div className="flex flex-1 flex-col gap-4 md:gap-5">
               {/* Keyed by course, so a close in one course does not carry into the next. */}
               <CourseCompleteBanner key={selectedCourse._id} course={selectedCourse} />
-              <CourseModuleContent />
+              {isCourseNotesOpen ? <CourseNotesContent courseId={selectedCourse._id} /> : <CourseModuleContent />}
             </div>
           </div>
         </div>

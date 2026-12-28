@@ -42,6 +42,18 @@ const toTestActivity = (result: TestPaperResultDto, courseName: string): ITestAc
   };
 };
 
+/** Consecutive active days ending today (or yesterday, so a streak survives until midnight). */
+export const getCurrentStreak = (days: IActivityDay[]) => {
+  const reversed = [...days].reverse();
+  const start = reversed[0]?.count === 0 ? 1 : 0;
+  let streak = 0;
+  for (const day of reversed.slice(start)) {
+    if (day.count === 0) break;
+    streak += 1;
+  }
+  return streak;
+};
+
 /**
  * The learner's history, read across the course, material and test paper stores. Everything here
  * is derived; the stores stay the source of truth, and the screen loads what they need.

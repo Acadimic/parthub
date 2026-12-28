@@ -3,12 +3,13 @@ import { Popover } from '@repo/ui/core';
 import { cn } from '@repo/ui/lib';
 import { type ILessonPage } from '@interfaces';
 import { getAttachmentIcon } from '@components/app/attachments';
-import { ArticleIcon, CheckIcon, TextIndentIcon } from '@phosphor-icons/react';
+import { ArticleIcon, CheckIcon, NotebookIcon, TextIndentIcon } from '@phosphor-icons/react';
 import { type IMaterial, useCourseLookups } from '@stores';
 
 /** A section, a sub-topic under one, or an attachment with the icon it is shown with everywhere else. */
 const getPageIcon = (page: ILessonPage) => {
   if (page.kind === 'attachment') return getAttachmentIcon(page.attachment.fileExtension, page.attachment.url);
+  if (page.kind === 'notes') return <NotebookIcon weight="bold" className="h-4 w-4" />;
   if (page.parentTitle) return <TextIndentIcon weight="bold" className="h-4 w-4" />;
   return <ArticleIcon weight="bold" className="h-4 w-4" />;
 };

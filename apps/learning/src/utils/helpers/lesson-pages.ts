@@ -1,7 +1,8 @@
 import { type AttachmentDto, type MaterialDto } from '@repo/shared/contracts';
-import { MAX_TOPIC_LEVEL, isVideoAttachment, splitRichTextIntoSections } from '@repo/shared/utils';
+import { MAX_TOPIC_LEVEL, isVideoAttachment, listConceptCards, splitRichTextIntoSections } from '@repo/shared/utils';
+import { type ICourseModuleFields } from '@repo/shared/interfaces';
 import { type ILessonPage } from '@interfaces';
-import { LessonViewMode, StorageKey } from '../../enums';
+import { StorageKey } from '../../enums';
 
 const toAttachmentPage = (attachment: AttachmentDto): ILessonPage => ({
   kind: 'attachment',
@@ -37,22 +38,28 @@ export const getLessonPages = (material: ILessonSource): ILessonPage[] => {
   return pages;
 };
 
+/**
+ * The module's notes page, which follows the reading of its last lesson that has concept cards —
+ * once per module, so a module of several lessons does not repeat its notes after each one.
+ */
+export const getModuleNotesPage = (
+  materialId: string,
+  courseModule: Pick<ICourseModuleFields, '_id' | 'materials'> | undefined,
+  materialMap: Record<string, Pick<MaterialDto, 'content'>>,
+): ILessonPage | null => {
+  if (!courseModule) return null;
+  const withCards = (courseModule.materials ?? []).filter(
+    (id) => listConceptCards(materialMap[id]?.content?.doc ?? null).length > 0,
+  );
+  if (withCards[withCards.length - 1] !== materialId) return null;
+  return { kind: 'notes', key: 'module-notes', title: 'Module notes', courseModuleId: courseModule._id };
+};
+
 /** The page title as the pager shows it: "The ideas · Ohm's law", or the lesson's own name. */
 export const getLessonPageTitle = (page: ILessonPage, lessonName: string): string => {
   const title = page.title || lessonName;
   return page.kind === 'section' && page.parentTitle ? `${page.parentTitle} · ${title}` : title;
 };
-
-const isLessonViewMode = (value: string | null): value is LessonViewMode =>
-  value === LessonViewMode.READER || value === LessonViewMode.FULL;
-
-/** The reader is the default: the whole point of it is that a long lesson is not read in one go. */
-export const readLessonViewMode = (): LessonViewMode => {
-  const stored = localStorage.getItem(StorageKey.LESSON_VIEW_MODE);
-  return isLessonViewMode(stored) ? stored : LessonViewMode.READER;
-};
-
-export const writeLessonViewMode = (mode: LessonViewMode) => localStorage.setItem(StorageKey.LESSON_VIEW_MODE, mode);
 
 /** Page keys a learner has opened, by material, by user — one browser may serve two learners. */
 type ViewedLessonPages = Record<string, Record<string, string[]>>;

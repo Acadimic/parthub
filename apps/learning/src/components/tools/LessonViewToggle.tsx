@@ -1,11 +1,16 @@
 import { Button, Tooltip } from '@repo/ui/app';
 import { cn } from '@repo/ui/lib';
 import { LessonViewMode } from '@enums';
-import { ArticleIcon, BookOpenTextIcon, ListNumbersIcon } from '@phosphor-icons/react';
+import { ArticleIcon, BookOpenTextIcon, ListNumbersIcon, PlayIcon } from '@phosphor-icons/react';
 import { useSelectorLookups } from '@stores';
 import { openCourseBook } from '@utils/course-book';
 
 const MODES: { mode: LessonViewMode; label: string; icon: React.ReactNode }[] = [
+  {
+    mode: LessonViewMode.PLAY,
+    label: 'Play: one step at a time, full screen',
+    icon: <PlayIcon weight="bold" className="h-3.5 w-3.5" />,
+  },
   {
     mode: LessonViewMode.READER,
     label: 'Topics: one at a time',
@@ -19,9 +24,9 @@ const MODES: { mode: LessonViewMode; label: string; icon: React.ReactNode }[] = 
 ];
 
 /**
- * Topics or the full lesson, as two icons in one pill at the start of the progress strip, then a
- * third that opens the whole course as pages. The first two are a choice that is remembered, so
- * the next lesson opens the same way; the third only opens the book, so nothing is kept for it.
+ * Play, topics or the full lesson, as three icons in one pill at the start of the progress strip,
+ * then one that opens the whole course as pages. The first three are a choice that is remembered,
+ * so the next lesson opens the same way; the last only opens the book, so nothing is kept for it.
  */
 export const LessonViewToggle = () => {
   const { lessonViewMode, setLessonViewMode } = useSelectorLookups();

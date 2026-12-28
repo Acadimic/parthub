@@ -8,6 +8,7 @@ import {
   useMaterialLookups,
   useSelectedUser,
   useSelectorLookups,
+  useSelectorStore,
   useTestPaperLookups,
 } from '@stores';
 import { useRouter } from 'next/router';
@@ -84,6 +85,8 @@ export const useCourse = () => {
   };
 
   const selectItem = (item: ICourseModuleItem) => {
+    // Even the item already selected: tapping it again leaves the course notes for it.
+    useSelectorStore.getState().setIsCourseNotesOpen(false);
     if (isItemSelected(item)) return;
     const { material, testPaper, courseModuleId } = item;
     setSelectedCourseModuleId(courseModuleId);

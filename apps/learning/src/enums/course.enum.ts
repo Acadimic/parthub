@@ -23,8 +23,12 @@ export enum CourseOutlineTab {
   DOUBTS = 'doubts',
 }
 
-/** How a lesson is read: one topic at a time with its own pager, or the whole body at once. */
+/**
+ * How a lesson is read: played full screen one step at a time, one topic at a time with its own
+ * pager, or the whole body at once.
+ */
 export enum LessonViewMode {
+  PLAY = 'play',
   READER = 'reader',
   FULL = 'full',
 }

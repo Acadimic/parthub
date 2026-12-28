@@ -47,6 +47,14 @@ const clampPercent = (value: string): number => Math.min(100, Math.max(0, Number
 const PART_BREAK = /^-{3,}\s*$/;
 /** A check option: `- [x] right` or `- [ ] wrong`. */
 const OPTION_LINE = /^[-*]\s+\[([ xX])\]\s+(.*)$/;
+/** What follows ` :: ` on an option line is what picking that option shows: `- [ ] 2/6 :: You added the bottoms`. */
+const OPTION_FEEDBACK = ' :: ';
+
+const splitOptionFeedback = (line: string): [string, string] => {
+  const at = line.lastIndexOf(OPTION_FEEDBACK);
+  return at < 0 ? [line, ''] : [line.slice(0, at).trim(), line.slice(at + OPTION_FEEDBACK.length).trim()];
+};
+
 /** A flashcard: `- front :: back`. */
 const CARD_LINE = /^[-*]\s+(.+?)\s+::\s+(.+)$/;
 
@@ -81,18 +89,21 @@ const ACTIVITY_BUILDERS: Record<ActivityFence, (body: string[], p: IActivityPars
       .slice(first)
       .map((line) => OPTION_LINE.exec(line.trim()))
       .filter((match): match is RegExpExecArray => !!match)
-      .map((match) => ({
-        type: CHECK_OPTION_NODE,
-        attrs: { correct: match[1] !== ' ' },
-        content: [{ type: 'paragraph', content: p.parseInline(match[2].trim()) }],
-      }));
+      .map((match) => {
+        const [text, feedback] = splitOptionFeedback(match[2].trim());
+        return {
+          type: CHECK_OPTION_NODE,
+          attrs: { correct: match[1] !== ' ', feedback },
+          content: [{ type: 'paragraph', content: p.parseInline(text) }],
+        };
+      });
     if (options.length < 2) return null;
     const content: IRichTextNode[] = [
       { type: CHECK_PROMPT_NODE, content: blocksOf(main.slice(0, first).join('\n'), p) },
       ...options,
     ];
     if (why.some((line) => line.trim())) content.push({ type: CHECK_WHY_NODE, content: blocksOf(why.join('\n'), p) });
-    return { type: CHECK_NODE, content };
+    return { type: CHECK_NODE, attrs: { skill: p.attrs.skill ?? '', hint: p.attrs.hint ?? '' }, content };
   },
   soundboard: (body, p) => {
     const table = p.parseBlocks(body.join('\n')).find((node) => node.type === 'table');

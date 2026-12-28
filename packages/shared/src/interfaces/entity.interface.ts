@@ -50,6 +50,8 @@ export interface ICourseModuleFields {
   description?: string | null;
   subtitle?: string;
   day: number;
+  /** The week, or level, the module belongs to; modules sharing it are shown as one group. */
+  week?: number;
   materials?: string[];
   testPapers?: string[];
   meets?: string[];

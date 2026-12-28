@@ -12,7 +12,8 @@ import { createObjectId } from '../utils/object-id.util';
 import { checkMarkdownMath, type IAiIssue, parseJsonObject, repairIssue } from './common';
 import { checkFigures } from './figures';
 import { checkPronunciation } from './pronunciation';
-import { checkActivities, checkLessonShape } from './activities';
+import { checkActivities } from './activities';
+import { checkLessonScreens } from './screens';
 import { buildStudyMaterialPrompt } from './study-material-prompt';
 import { type IAiMaterialContext, type IAiMaterialSetup } from './study-material-setup';
 
@@ -106,7 +107,7 @@ const checkContent = (material: IAiMaterial, path: string, issues: IAiIssue[]) =
       message: 'No "##" sections; the lesson structure was not followed.',
     });
   }
-  if (material.kind === 'lesson') checkLessonShape(content, `${path}.content`, issues);
+  if (material.kind === 'lesson') checkLessonScreens(content, `${path}.content`, issues);
   // Code is shown literally, so `<class 'int'>` in a code block or inline code is not a tag.
   const prose = content.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
   if (/<(?!br\s*\/?>)[a-z][^>]*>/i.test(prose)) {

@@ -29,6 +29,7 @@ import {
   type ListeningMode,
   PRONUNCIATION_MARK,
   pronunciationAttrsOf,
+  PROBLEM_NODE,
   SCENE3D_NODE,
 } from '@repo/shared/utils';
 import { createElement, Fragment, type ReactNode } from 'react';
@@ -50,6 +51,7 @@ import { type IDialogueBubble, ListeningBlock } from './ListeningBlock';
 import { MathRender } from './MathRender';
 import { PronouncedText } from './PronouncedText';
 import { RichTextImage } from './RichTextImage';
+import { ProblemCard } from './problem/ProblemCard';
 import { SceneCard } from './SceneCard';
 
 export interface IRichTextViewProps {
@@ -256,6 +258,7 @@ const NODE_RENDERERS: Record<string, (node: IRichTextNode, children: ReactNode, 
   [SCENE3D_NODE]: (node, _children, key) => (
     <SceneCard key={key} spec={stringAttr(node.attrs, 'spec')} display="inline" />
   ),
+  [PROBLEM_NODE]: (node, _children, key) => <ProblemCard key={key} node={node} spec={stringAttr(node.attrs, 'spec')} />,
   // Running the code inside a reveal or a check would answer it, so each block keeps Run off until answered.
   [REVEAL_NODE]: (node, _children, key) => (
     <RevealBlock
@@ -270,6 +273,8 @@ const NODE_RENDERERS: Record<string, (node: IRichTextNode, children: ReactNode, 
     return (
       <CheckBlock
         key={key}
+        node={node}
+        hint={stringAttr(node.attrs, 'hint')}
         prompt={renderPart(node, CHECK_PROMPT_NODE, `${key}.q`)}
         options={options.map((option, index) => {
           const spoken = spokenOf(option);
@@ -277,6 +282,7 @@ const NODE_RENDERERS: Record<string, (node: IRichTextNode, children: ReactNode, 
             isCorrect: option.attrs?.correct === true,
             content: renderChildren(option.content ?? [], `${key}.o${index}`),
             spoken: spoken ? { ...spoken, label: docToPlainText(option).trim() } : null,
+            feedback: stringAttr(option.attrs, 'feedback'),
           };
         })}
         why={hasWhy ? renderPart(node, CHECK_WHY_NODE, `${key}.w`) : null}

@@ -1,6 +1,7 @@
 import { cn } from '@repo/ui/lib';
 import { type IActivityDay } from '@interfaces';
 import { getStringFormattedDate } from '@utils/helpers';
+import { getCurrentStreak } from '@hooks/activity.hook';
 import dayjs from 'dayjs';
 
 /** Cell fill by how much happened that day; the primary hue, deeper the busier. */
@@ -14,18 +15,6 @@ const getCellClass = (count: number) => {
 const LEGEND = [0, 1, 2, 4];
 
 const pluralActivities = (count: number) => (count === 1 ? '1 activity' : `${count} activities`);
-
-/** Consecutive active days ending today (or yesterday, so a streak survives until midnight). */
-const getCurrentStreak = (days: IActivityDay[]) => {
-  const reversed = [...days].reverse();
-  const start = reversed[0]?.count === 0 ? 1 : 0;
-  let streak = 0;
-  for (const day of reversed.slice(start)) {
-    if (day.count === 0) break;
-    streak += 1;
-  }
-  return streak;
-};
 
 const getLongestStreak = (days: IActivityDay[]) => {
   let longest = 0;

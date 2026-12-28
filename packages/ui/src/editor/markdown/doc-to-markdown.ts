@@ -9,6 +9,7 @@ import {
   LISTENING_NODE,
   PRONUNCIATION_MARK,
   pronunciationAttrsOf,
+  PROBLEM_NODE,
   SCENE3D_NODE,
   CHECK_NODE,
   CHECK_OPTION_NODE,
@@ -230,6 +231,16 @@ const serializeScene = (node: IRichTextNode): string => {
   }
 };
 
+/** A ` ```problem ` fence holding the problem's JSON. */
+const serializeProblem = (node: IRichTextNode): string => {
+  const spec = String(node.attrs?.spec ?? '');
+  try {
+    return `\`\`\`problem\n${JSON.stringify(JSON.parse(spec), null, 2)}\n\`\`\``;
+  } catch {
+    return '';
+  }
+};
+
 /** The blocks inside one part of an interactive block, as Markdown. */
 const serializePart = (node: IRichTextNode, part: string): string =>
   (node.content?.find((child) => child.type === part)?.content ?? [])
@@ -252,9 +263,18 @@ const serializeReveal = (node: IRichTextNode): string =>
 const serializeCheck = (node: IRichTextNode): string => {
   const options = (node.content ?? [])
     .filter((child) => child.type === CHECK_OPTION_NODE)
-    .map((option) => `- [${option.attrs?.correct === true ? 'x' : ' '}] ${serializeLine(option)}`);
+    .map((option) => {
+      const feedback = String(option.attrs?.feedback ?? '');
+      return `- [${option.attrs?.correct === true ? 'x' : ' '}] ${serializeLine(option)}${feedback ? ` :: ${feedback}` : ''}`;
+    });
   const why = serializePart(node, CHECK_WHY_NODE);
-  return `::: check\n${serializePart(node, CHECK_PROMPT_NODE)}\n${options.join('\n')}${why ? `\n---\n${why}` : ''}\n:::`;
+  const attrs = formatMarkdownAttrs(
+    (['skill', 'hint'] as const).flatMap((key): [string, string][] => {
+      const value = String(node.attrs?.[key] ?? '');
+      return value ? [[key, value]] : [];
+    }),
+  );
+  return `::: check${attrs ? ` ${attrs}` : ''}\n${serializePart(node, CHECK_PROMPT_NODE)}\n${options.join('\n')}${why ? `\n---\n${why}` : ''}\n:::`;
 };
 
 /** `::: cards` with one `- front :: back` line per card. */
@@ -331,6 +351,7 @@ const SIMPLE_BLOCKS: Record<string, (node: IRichTextNode) => string> = {
   [IMAGE_NAME]: serializeImage,
   [LISTENING_NODE]: serializeListening,
   [SCENE3D_NODE]: serializeScene,
+  [PROBLEM_NODE]: serializeProblem,
   [REVEAL_NODE]: serializeReveal,
   [CHECK_NODE]: serializeCheck,
   [SOUNDBOARD_NODE]: serializeWrapped('soundboard'),

@@ -4,9 +4,16 @@ import { ContinueLearning } from '@modules/courses/components/ContinueLearning';
 import { TESTIMONIALS } from './testimonials';
 import { Band, SectionHeading } from '@components/app/sections';
 import { Faq, Features, Hero, HowItWorks, StandardsGrid, TeachBanner, Testimonials } from './components';
+import { LearnerHome } from './components/LearnerHome';
+import { useSelectedUser } from '@stores';
 
-/** The landing page: the pitch, the catalogue, and the reasons to trust it. */
-export const Home = () => (
+/** The landing page: the pitch, the catalogue, and the reasons to trust it. A learner signed in gets their own home. */
+export const Home = () => {
+  const isSignedIn = Boolean(useSelectedUser());
+  return isSignedIn ? <LearnerHome /> : <Landing />;
+};
+
+const Landing = () => (
   <div className="flex flex-col">
     {/* The wash runs edge to edge behind the hero, in the product's own hues, so it reads as a stage. */}
     <Band className="bg-gradient-to-br from-primary/10 via-background to-chart-2/10">

@@ -3,8 +3,10 @@ import { BlankState } from '@components/others';
 import { ViewTextContent } from '@components/tools';
 import { useLessonReader } from '@hooks/lesson-reader.hook';
 import { type IMaterial, useSelectorLookups } from '@stores';
+import { LessonPlayer } from '@modules/lesson-player';
 import { useEffect } from 'react';
 import { AttachmentContent } from './AttachmentContent';
+import { ModuleNotesButton } from '@modules/notes';
 import { TopicReader } from './TopicReader';
 
 interface IProps {
@@ -15,8 +17,9 @@ interface IProps {
 
 export const MaterialItem = ({ material, isFullScreen, onFullScreenChange }: IProps) => {
   const selectorStore = useSelectorLookups();
-  const { selectedContent, selectedAttachment, setSelectedContent, removeSelectedAttachment } = selectorStore;
-  const { isReader } = useLessonReader(material);
+  const { selectedContent, selectedAttachment, selectedCourseModuleId, setSelectedContent, removeSelectedAttachment } =
+    selectorStore;
+  const { isReader, isPlayer } = useLessonReader(material);
 
   useEffect(() => {
     const isMaterialAttachment = (material.attachments ?? []).some(
@@ -40,6 +43,7 @@ export const MaterialItem = ({ material, isFullScreen, onFullScreenChange }: IPr
         />
       );
     }
+    if (isPlayer) return <LessonPlayer material={material} />;
     if (isReader) {
       return <TopicReader material={material} isFullScreen={isFullScreen} onFullScreenChange={onFullScreenChange} />;
     }
@@ -49,6 +53,7 @@ export const MaterialItem = ({ material, isFullScreen, onFullScreenChange }: IPr
           content={selectedContent}
           isFullScreen={isFullScreen}
           onFullScreenChange={onFullScreenChange}
+          footer={selectedCourseModuleId ? <ModuleNotesButton courseModuleId={selectedCourseModuleId} /> : null}
         />
       );
     }

@@ -72,25 +72,28 @@ const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfA
 
 /**
  * Plays a stored file on `audio`, an element already started inside the tap (the address is signed
- * first, and Safari blocks a play() that starts after an await). Resolves false when it could not
- * be loaded, so the caller can fall back.
+ * first, and Safari blocks a play() that starts after an await). `failed` when it could not be
+ * loaded, so the caller can fall back; `paused` when something outside stopped it before its end.
  */
 const playFile = async (
   request: ISpeechRequest,
   audio: HTMLAudioElement,
   isCurrent: () => boolean,
-): Promise<boolean> => {
+): Promise<'ended' | 'paused' | 'failed'> => {
   const url = await request.resolveUrl(request.audio).catch(() => '');
-  if (!url || !isCurrent()) return false;
+  if (!url || !isCurrent()) return 'failed';
   audio.src = url;
   audio.playbackRate = request.rate;
   audio.preservesPitch = true;
   audioElement = audio;
   return new Promise((resolve) => {
-    audio.onended = () => resolve(true);
-    audio.onerror = () => resolve(false);
+    audio.onended = () => resolve('ended');
+    // A stop (another line starting) pauses the element and `ended` never fires; the caller waiting
+    // on this line would otherwise wait for ever. A media key or a call pauses it too: not an end.
+    audio.onpause = () => resolve(audio.ended ? 'ended' : 'paused');
+    audio.onerror = () => resolve('failed');
     audio.onplaying = () => isCurrent() && setState({ activeId: request.id, status: 'playing', segment: -1 });
-    audio.play().catch(() => resolve(false));
+    audio.play().catch(() => resolve('failed'));
   });
 };
 
@@ -110,12 +113,15 @@ const startInTap = (request: ISpeechRequest) => {
   return { element: null, voice };
 };
 
+/** How a request ended: spoken to its end, cut off by a stop or another request, or not playable. */
+export type SpeechOutcome = 'finished' | 'interrupted' | 'unavailable';
+
 /**
  * Plays one request, stopping anything already playing: there is one speaker. A stored file comes
- * first, then the device voice. Resolves `false` when neither could play — no file and no voice
- * for the language on this device.
+ * first, then the device voice. Says how it ended, so a caller can act only on a reading that ran
+ * to its end.
  */
-export const playSpeech = async (request: ISpeechRequest): Promise<boolean> => {
+export const playSpeechToEnd = async (request: ISpeechRequest): Promise<SpeechOutcome> => {
   stopSpeech();
   const current = generation;
   const isCurrent = () => current === generation;
@@ -123,21 +129,29 @@ export const playSpeech = async (request: ISpeechRequest): Promise<boolean> => {
 
   const { element, voice: ready } = startInTap(request);
 
-  if (element && (await playFile(request, element, isCurrent))) {
-    if (isCurrent()) setState(IDLE);
-    return true;
+  const file = element ? await playFile(request, element, isCurrent) : 'failed';
+  if (file !== 'failed') {
+    if (!isCurrent()) return 'interrupted';
+    setState(IDLE);
+    return file === 'ended' ? 'finished' : 'interrupted';
   }
-  if (!isCurrent()) return true;
+  if (!isCurrent()) return 'interrupted';
 
   const voice = ready ?? (await findDeviceVoice(request.lang));
-  if (!voice || !isCurrent()) {
-    if (isCurrent()) setState(IDLE);
-    return Boolean(voice);
+  if (!isCurrent()) return 'interrupted';
+  if (!voice) {
+    setState(IDLE);
+    return 'unavailable';
   }
   for (let index = 0; index < request.segments.length && isCurrent(); index += 1) {
     setState({ activeId: request.id, status: 'playing', segment: index });
     await speakWithDevice(request.segments[index], voice, request.rate, isCurrent);
   }
-  if (isCurrent()) setState(IDLE);
-  return true;
+  if (!isCurrent()) return 'interrupted';
+  setState(IDLE);
+  return 'finished';
 };
+
+/** `playSpeechToEnd`, resolving `false` only when neither a file nor a voice could play. */
+export const playSpeech = async (request: ISpeechRequest): Promise<boolean> =>
+  (await playSpeechToEnd(request)) !== 'unavailable';

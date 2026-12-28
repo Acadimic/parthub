@@ -47,4 +47,6 @@ export interface ICourseProgress {
  */
 export type ILessonPage =
   | { kind: 'section'; key: string; title: string; parentTitle: string; content: IRichText }
-  | { kind: 'attachment'; key: string; title: string; attachment: AttachmentDto };
+  | { kind: 'attachment'; key: string; title: string; attachment: AttachmentDto }
+  /** The module's notes, a page of their own after its last lesson's reading (topic reader only). */
+  | { kind: 'notes'; key: string; title: string; courseModuleId: string };

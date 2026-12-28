@@ -1,3 +1,4 @@
+import AttemptService from './attempt.service';
 import AuthService from './auth.service';
 import BookmarkService from './bookmark.service';
 import ChapterService from './chapter.service';
@@ -20,6 +21,7 @@ import TicketService from './ticket.service';
 import UserService from './user.service';
 
 export {
+  AttemptService,
   AuthService,
   BookmarkService,
   ChapterService,

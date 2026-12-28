@@ -1,12 +1,17 @@
 import {
   ArrowCounterClockwiseIcon,
   CheckCircleIcon,
+  LightbulbIcon,
   QuestionIcon,
   SpeakerHighIcon,
   StopIcon,
   XCircleIcon,
 } from '@phosphor-icons/react';
-import { type ReactNode, useId, useState } from 'react';
+import type { IRichTextNode } from '@repo/shared/interfaces';
+import { type ReactNode, useId, useRef, useState } from 'react';
+import { usePlayerQuestion } from '../player';
+import { useAnswerable } from '../answers';
+import { ProblemText } from '../problem/ProblemCard';
 import { cn } from '../../lib/cn';
 import { GENDER_TEXT } from '../gender';
 import { AnsweredRunScope } from '../runner/run-context';
@@ -23,6 +28,8 @@ export interface ICheckOption {
    * beside the option instead.
    */
   spoken: (ISpoken & { label: string }) | null;
+  /** What picking this option shows about the learner's thinking, or `''`. */
+  feedback: string;
 }
 
 /** The speaker beside a pronounced option. */
@@ -77,12 +84,23 @@ const OptionLabel = ({ option }: { option: ICheckOption }) => {
 interface IOptionRowProps {
   option: ICheckOption;
   isPicked: boolean;
+  /** Chosen in the lesson player, and not yet checked. */
+  isSelected: boolean;
   isSolved: boolean;
   onPick: () => void;
 }
 
 /** One option: the button that answers, and a speaker beside it when the option is pronounced. */
-const OptionRow = ({ option, isPicked, isSolved, onPick }: IOptionRowProps) => {
+/** An option's fill: right or wrong once answered, chosen in the player, or plain. */
+const optionTone = (isPicked: boolean, isSelected: boolean, isCorrect: boolean): string => {
+  if (isPicked) {
+    return isCorrect ? 'border-success bg-success/15 animate-pop-in' : 'border-destructive bg-destructive/10';
+  }
+  if (isSelected) return 'border-primary bg-primary/10';
+  return 'border-border bg-background hover:bg-accent';
+};
+
+const OptionRow = ({ option, isPicked, isSelected, isSolved, onPick }: IOptionRowProps) => {
   const isShownRight = isPicked && option.isCorrect;
   const isShownWrong = isPicked && !option.isCorrect;
   return (
@@ -90,12 +108,10 @@ const OptionRow = ({ option, isPicked, isSolved, onPick }: IOptionRowProps) => {
       <button
         type="button"
         onClick={onPick}
-        aria-pressed={isPicked}
+        aria-pressed={isPicked || isSelected}
         className={cn(
           'flex min-h-11 min-w-0 flex-1 items-center gap-2 border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_p]:my-0',
-          isShownRight && 'border-success bg-success/15 animate-pop-in',
-          isShownWrong && 'border-destructive bg-destructive/10',
-          !isPicked && 'border-border bg-background hover:bg-accent',
+          optionTone(isPicked, isSelected, option.isCorrect),
           isSolved && !isPicked && 'opacity-60',
           // In print the right answers are marked, since nobody can tap a page.
           option.isCorrect && 'print:border-success print:bg-success/15',
@@ -112,30 +128,168 @@ const OptionRow = ({ option, isPicked, isSolved, onPick }: IOptionRowProps) => {
   );
 };
 
+/** What a wrong pick says: the option's own note, maths and all, when it has one. */
+const wrongLine = (feedback: string): ReactNode =>
+  feedback ? (
+    <>
+      Not quite. <ProblemText text={feedback} /> Try another.
+    </>
+  ) : (
+    'Not this one. Try another.'
+  );
+
+interface ICheckActionsProps {
+  isHintShown: boolean;
+  isHintOpen: boolean;
+  onHint: () => void;
+  isAgainShown: boolean;
+  onAgain: () => void;
+}
+
+const CheckActions = ({ isHintShown, isHintOpen, onHint, isAgainShown, onAgain }: ICheckActionsProps) => (
+  <>
+    {isHintShown ? (
+      <button type="button" onClick={onHint} aria-expanded={isHintOpen} className={OUTLINE_PILL}>
+        <LightbulbIcon className="h-3.5 w-3.5" weight="bold" />
+        Hint
+      </button>
+    ) : null}
+    {isAgainShown ? (
+      <button type="button" onClick={onAgain} className={OUTLINE_PILL}>
+        <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" weight="bold" />
+        Again
+      </button>
+    ) : null}
+  </>
+);
+
+/** Under the options outside the player: the note on a wrong pick, then the "why" once solved. */
+const InlineFeedback = ({ wrong, why, isSolved }: { wrong: ReactNode; why: ReactNode | null; isSolved: boolean }) => (
+  <>
+    {/* Always there, so the card does not change height when a wrong answer is picked. */}
+    <p className="mt-3 min-h-5 text-sm text-muted-foreground print:hidden" aria-live="polite">
+      {wrong}
+    </p>
+    {why ? (
+      <div
+        aria-live="polite"
+        className={cn(
+          'mt-3 border-l-2 border-success bg-success/10 px-3 py-2 text-sm animate-fade-in [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
+          !isSolved && 'hidden print:block',
+        )}
+      >
+        {why}
+      </div>
+    ) : null}
+  </>
+);
+
+interface ICheckInPlayer {
+  options: ICheckOption[];
+  why: ReactNode | null;
+  picked: number[];
+  isSolved: boolean;
+  /** Grades and records one option. */
+  pick: (index: number) => void;
+  onRevealed: () => void;
+}
+
+/**
+ * The check in the lesson player: a tap only chooses, and the player's Check grades the choice
+ * (`content/player.tsx`). Outside the player a tap grades at once, as `choose` then does.
+ */
+const useCheckInPlayer = ({ options, why, picked, isSolved, pick, onRevealed }: ICheckInPlayer) => {
+  const [selected, setSelected] = useState<number | null>(null);
+  const [isRevealed, setIsRevealed] = useState(false);
+  const isPlayed = usePlayerQuestion(useId(), {
+    isReady: selected !== null && !isSolved && !isRevealed,
+    check: () => {
+      if (selected === null) return { isCorrect: false, body: 'Choose an answer first.' };
+      const option = options[selected];
+      pick(selected);
+      setSelected(null);
+      if (option?.isCorrect) return { isCorrect: true, body: why ?? 'That is right.' };
+      return {
+        isCorrect: false,
+        body: option?.feedback ? <ProblemText text={option.feedback} /> : 'Not this one. Have another look.',
+      };
+    },
+    retry: () => setSelected(null),
+    show: () => {
+      setIsRevealed(true);
+      onRevealed();
+      return why ?? 'The right answer is marked.';
+    },
+  });
+
+  const choose = (index: number) => {
+    if (!isPlayed) pick(index);
+    else if (!isSolved && !isRevealed && !picked.includes(index)) setSelected(index);
+  };
+
+  return { isPlayed, selected, isRevealed, choose };
+};
+
 interface ICheckBlockProps {
+  /** The stored node, which is what identifies the question when an answer is recorded. */
+  node: IRichTextNode;
   prompt: ReactNode;
   options: ICheckOption[];
   /** Shown once the learner has found a right answer; also explains a wrong pick. */
   why: ReactNode | null;
+  /** A nudge offered before answering, or `''`. */
+  hint: string;
 }
 
 /**
  * A question answered on the spot: a tap marks the option right or wrong at once, the explanation
  * opens beside it, and a wrong pick can be tried again. Any option marked correct counts, so a
- * question with two valid answers accepts both. Nothing is scored or stored. Code inside can be run
- * once a right answer has been found, and stays runnable after "Again".
+ * question with two valid answers accepts both. A wrong option may say what it shows about the
+ * learner's thinking. Each pick is reported to the lesson's `AnswerReporter`, when there is one.
+ * Code inside can be run once a right answer has been found, and stays runnable after "Again".
  */
-export const CheckBlock = ({ prompt, options, why }: ICheckBlockProps) => {
+export const CheckBlock = ({ node, prompt, options, why, hint }: ICheckBlockProps) => {
   const [picked, setPicked] = useState<number[]>([]);
   const [isAnswered, setIsAnswered] = useState(false);
+  const [isHintOpen, setIsHintOpen] = useState(false);
+  const { blockId, report } = useAnswerable(node);
+  const shownAt = useRef(Date.now());
+  // Counted across "Again" and kept once opened: a learner who has seen the answer or the hint is
+  // not on a fresh first try.
+  const tries = useRef(0);
+  const isHintSeen = useRef(false);
   const last = picked[picked.length - 1];
   const isSolved = last !== undefined && options[last]?.isCorrect;
   const isWrong = last !== undefined && !options[last]?.isCorrect;
 
   const pick = (index: number) => {
     if (isSolved || picked.includes(index)) return;
+    const isCorrect = options[index]?.isCorrect === true;
+    report({
+      blockId,
+      answer: { kind: 'check', option: index },
+      try: tries.current + 1,
+      hintUsed: isHintSeen.current,
+      timeMs: Date.now() - shownAt.current,
+      isCorrect,
+    });
+    tries.current += 1;
     setPicked((current) => [...current, index]);
-    if (options[index]?.isCorrect) setIsAnswered(true);
+    if (isCorrect) setIsAnswered(true);
+  };
+
+  const { isPlayed, selected, isRevealed, choose } = useCheckInPlayer({
+    options,
+    why,
+    picked,
+    isSolved: !!isSolved,
+    pick,
+    onRevealed: () => setIsAnswered(true),
+  });
+
+  const again = () => {
+    setPicked([]);
+    shownAt.current = Date.now();
   };
 
   return (
@@ -144,41 +298,44 @@ export const CheckBlock = ({ prompt, options, why }: ICheckBlockProps) => {
         icon={QuestionIcon}
         title="Quick check"
         actions={
-          picked.length ? (
-            <button type="button" onClick={() => setPicked([])} className={OUTLINE_PILL}>
-              <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" weight="bold" />
-              Again
-            </button>
-          ) : null
+          <CheckActions
+            isHintShown={!!hint && !isSolved}
+            isHintOpen={isHintOpen}
+            onHint={() => {
+              isHintSeen.current = true;
+              setIsHintOpen((open) => !open);
+            }}
+            isAgainShown={picked.length > 0 && !isPlayed}
+            onAgain={again}
+          />
         }
       >
         <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">{prompt}</div>
+        {hint && isHintOpen && !isSolved ? (
+          <p className="mt-2 border-l-2 border-warning bg-warning/10 px-3 py-2 text-sm animate-fade-in">
+            <ProblemText text={hint} />
+          </p>
+        ) : null}
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {options.map((option, index) => (
             <OptionRow
               key={index}
               option={option}
-              isPicked={picked.includes(index)}
-              isSolved={!!isSolved}
-              onPick={() => pick(index)}
+              isPicked={picked.includes(index) || (isRevealed && option.isCorrect)}
+              isSelected={selected === index}
+              isSolved={!!isSolved || isRevealed}
+              onPick={() => choose(index)}
             />
           ))}
         </div>
-        {/* Always there, so the card does not change height when a wrong answer is picked. */}
-        <p className="mt-3 min-h-5 text-sm text-muted-foreground print:hidden" aria-live="polite">
-          {isWrong ? 'Not this one. Try another.' : ''}
-        </p>
-        {why ? (
-          <div
-            aria-live="polite"
-            className={cn(
-              'mt-3 border-l-2 border-success bg-success/10 px-3 py-2 text-sm animate-fade-in [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
-              !isSolved && 'hidden print:block',
-            )}
-          >
-            {why}
-          </div>
-        ) : null}
+        {/* In the player the feedback sheet says all this; here it sits under the options. */}
+        {isPlayed ? null : (
+          <InlineFeedback
+            wrong={isWrong ? wrongLine(options[last ?? 0]?.feedback ?? '') : ''}
+            why={why}
+            isSolved={!!isSolved}
+          />
+        )}
       </ActivityFrame>
     </AnsweredRunScope>
   );

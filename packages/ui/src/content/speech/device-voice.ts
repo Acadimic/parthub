@@ -54,8 +54,38 @@ const normalise = (locale: string): string => locale.replace('_', '-').toLowerCa
 /** Network and "enhanced" voices sound far better than the compact defaults most devices list first. */
 const QUALITY_HINTS = /natural|neural|enhanced|premium|google|siri/i;
 
+/**
+ * Calm British voices, best first: what the lessons are read in when a device has one (Manish,
+ * 2026-12-28, after hearing Kokoro's bm_lewis — a calm British man — which a device cannot install).
+ * Microsoft's natural voices (Edge, Windows), Google's (Chrome), then Apple's (Safari, iOS, macOS).
+ */
+const CALM_VOICES = [
+  /\bryan\b.*natural/i,
+  /\bthomas\b.*natural/i,
+  /google uk english male/i,
+  /\barthur\b/i,
+  /\bdaniel\b/i,
+  /\boliver\b/i,
+];
+
+/** Apple's novelty voices: never a reading voice, whatever their locale. */
+// Anchored to the whole first word: "flo" must not drop Florian, nor "organ" Morgan.
+const NOVELTY_VOICES =
+  /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley)\b/i;
+
+const voiceScore = (voice: SpeechSynthesisVoice): number => {
+  const calm = CALM_VOICES.findIndex((pattern) => pattern.test(voice.name));
+  if (calm >= 0) return 100 - calm;
+  return QUALITY_HINTS.test(voice.name) ? 10 : 0;
+};
+
 const pickBest = (voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined =>
-  voices.find((voice) => QUALITY_HINTS.test(voice.name)) ?? voices[0];
+  voices
+    .filter((voice) => !NOVELTY_VOICES.test(voice.name))
+    .reduce<SpeechSynthesisVoice | undefined>(
+      (best, voice) => (!best || voiceScore(voice) > voiceScore(best) ? voice : best),
+      undefined,
+    ) ?? voices[0];
 
 /**
  * The best device voice for a language, or `undefined` when there is none. Each of the language's

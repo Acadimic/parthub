@@ -76,6 +76,31 @@ export const callAuthApi = async <T = unknown>(
   }
 };
 
+/**
+ * A POST that outlives the page: `keepalive` lets the browser finish it after the tab is hidden or
+ * closed, which an axios request is not promised. It uses the token already held, without a
+ * refresh, and reports nothing back; for a last send of work in progress only.
+ */
+export const sendAuthOnLeave = async (url: string, data: object): Promise<boolean> => {
+  const token = getToken(Subdomain.LEARN);
+  if (!token) return false;
+  return fetch(`${API_BASE_PATH}/${url}`, {
+    method: 'POST',
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      app: Subdomain.LEARN,
+      timezone: getTimezone(),
+      'timezone-offset': String(getTimezoneOffset()),
+      Authorization: `Bearer ${token}`,
+      organization: localStorage.getItem(StorageKey.ORGANIZATION) ?? '',
+    },
+    body: JSON.stringify(toPayload(data)),
+  })
+    .then((response) => response.ok)
+    .catch(() => false);
+};
+
 export const callUnAuthApi = async <T = unknown>(
   url: string,
   method: API,

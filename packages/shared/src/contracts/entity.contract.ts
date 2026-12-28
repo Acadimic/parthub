@@ -2,6 +2,12 @@
 // code reaches the apps. The shape is the DTO as declared — ownership fields optional — because
 // this one type is also what the client stores hold, drafts included.
 
+export type {
+  AttemptAnswerDto,
+  AttemptBatchDto,
+  AttemptDto,
+  AttemptItemDto,
+} from '../dtos/validations/attempt/attempt.dto';
 export type { BatchDto } from '../dtos/validations/batch/batch.dto';
 export type { BookmarkDto } from '../dtos/validations/bookmark/bookmark.dto';
 export type {

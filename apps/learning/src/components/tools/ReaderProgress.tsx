@@ -42,7 +42,7 @@ export const ReaderProgress = ({ material }: { material: IMaterial }) => {
           const isViewed = isLessonPageViewed(material._id, page.key);
           const isCurrent = isReader && index === pageIndex;
           // Each segment in its kind's colour, as the chips above: reading, video, document, link.
-          const bar = KIND_BAR[page.kind === 'section' ? 'reading' : getAttachmentKind(page.attachment)];
+          const bar = KIND_BAR[page.kind === 'attachment' ? getAttachmentKind(page.attachment) : 'reading'];
           return (
             // A native title rather than the Tooltip: its wrapping span would take the segment's flex width.
             <button

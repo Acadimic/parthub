@@ -10,72 +10,73 @@ The blocks themselves (syntax, what each renders as, how Markdown converts) are 
 `packages/ui/src/editor/README.md` §3; the decisions behind them in
 `.claude/plans/INTERACTIVE_LESSONS.md`.
 
-## 1. The shape: learn, then play
+## 1. The shape: screens (Manish, 2026-12-28)
 
-Readers said the first compact lessons had good practice but nothing that taught the idea, and the
-long lessons before them were too much reading with the answers far from the questions. A lesson
-now alternates **a few concepts, then playable items**, again and again, until every concept of the
-day is covered, and ends with the key items of all of them.
+Lessons are played one screen at a time in a full-screen player (`.claude/plans/BRILLIANT_COURSES.md`
+§4): each `##` heading is a screen, a question waits for **Check**, a sheet says what the answer
+shows, and **Continue** moves on. So a lesson is a short run of things to *do*, not a page to read.
+This replaced "learn, then play" (concepts and practice alternating on long pages) after the
+Fractions pilot.
 
 ```
-# Title                  one or two lines: what you will be able to do
-## Topic                 ::: concept (the idea)  →  practice that uses exactly that idea
-## Topic                 ::: concept  →  ::: concept (at most two in a row)  →  practice
-…
-## Listen / Say it       a hidden listening with its check; a ::: say block
-## Key points            ::: concept title="Key points": a table per group, one row per concept
-## Remember              ::: cards: every new word or term, once
+# Title                  one line: what you will be able to do
+## Hook                  a question the lesson will answer, before any explanation
+## Idea                  ::: concept: the rule in one or two lines, with a figure
+## Try / Explore         one question (check or problem), a figure where it helps
+## Practice …            one question each; problems with params so New numbers works
+## Wrap-up               ::: concept title="Key point" + one mixed question
 ```
 
-- **One concept per lesson where possible**, two at most. Everything on the page serves it.
-- **Show, then act.** An example or a picture → what to notice → the rule in a line or two → the
-  learner does something with it at once.
-- **One screen per topic** (`##`): about 30–130 words, or one block or picture with a few lines.
-  Longer means split; shorter means merge.
-- **No repeats.** No separate Summary, Review later, Important notes or Answers sections: the Key
-  points box is the summary, the cards are the word list, and every answer sits inside its block.
-- **Length follows coverage.** A lesson is as long as its concepts need. Concepts add about 300–500
-  words; the Spanish and Sanskrit lessons run 1,500–2,500 counted words. Coverage beats brevity, but
-  tighten prose that does not teach.
+- **8–12 screens**, about 10 minutes; one idea per lesson, two at most. A course is many short
+  lessons, grouped into **levels** (a week of the blueprint is a level).
+- **One question per screen** (`::: check` or ` ```problem `). An **Idea** screen has one concept
+  instead; at most three of them.
+- **At most about 40 words of prose on a screen** outside its block. A figure does more than a
+  paragraph.
+- **Ask first, then explain.** The first attempt gives the explanation a purpose.
+- **Every question has a `skill`** (a short id, the same across the course), a hint where a nudge
+  helps, and a note on every wrong option saying what that answer shows.
+- **No repeats.** No Summary, Answers or Key terms sections; every answer sits inside its block.
 
-## 2. Concepts (the explanation)
+`checkLessonScreens` in `@repo/shared/ai` checks a reply for this shape; the Fractions workspace
+(`.course-agent/work/fractions/`) has the brief, figure catalogue and validator the pilot used.
 
-A `::: concept` block is a reading screen that teaches one idea **before** it is practised.
+## 2. Ideas (the explanation)
 
-- **80–150 words**, plain English: what it is, when to use it, how it is formed (a small pipe table
-  where it helps), 2–4 examples, and **one common mistake** ("Watch out: …").
-- **Title only when the heading above does not already name the idea**; never repeat it.
+A `::: concept` on an Idea screen teaches one idea, **after** the learner has tried a question on it.
+
+- **One to three short lines**, plain words, and a figure: the rule, one example, and where it helps
+  one common mistake ("Watch out: …").
+- **Title only when the heading does not already name the idea**; never repeat it.
 - **No questions inside**, and no other `:::` block inside it.
 - **Accurate first.** Say "usually" and give the counter-example instead of a false "always" or
   "never"; teach a form by the rule that really governs it; check a claim against a reliable source
   rather than memory. An audit of the old Sanskrit series found 50 errors, most of them confident
   "always" rules and explanations that contradicted the course's own examples.
-- **Reuse before writing**: when an older long-form lesson already explains the idea well, tighten
-  its text into the concept rather than inventing new prose.
 
-## 3. Play (practice)
-
-Each concept is followed by one or more blocks that practise **exactly** that concept.
+## 3. Questions (practice)
 
 | Block | Use it for |
 | --- | --- |
-| `::: check` | a question answered on the spot; any `[x]` counts; the "why" after `---` |
-| `::: reveal` | an open question (translate, say it, explain) with its answer behind a tap |
-| `::: steps` | a form built one change at a time (bold the part that changes) |
+| `::: check skill=… hint="…"` | choose one answer; **exactly one `[x]`**; ` :: note` after each wrong option; the "why" after `---` |
+| ` ```problem ` `input` | type a number, a fraction or a word; `params` give fresh numbers; `mistakes` give notes on likely wrong answers |
+| ` ```problem ` `numberline` | place a point on a line from `from` to `to` in steps of `step` |
+| `::: steps` | a form or derivation built one change at a time (bold the part that changes) |
 | `::: sentence` | a sentence as coloured tiles by role (doer, action, object, place, time…) |
-| `::: soundboard` | a whole closed set to tap and hear (an alphabet, a paradigm, a word group) |
-| `::: soundmap` | sounds arranged by where the mouth makes them |
+| `::: soundboard` / `::: soundmap` | sounds to tap and hear, a whole closed set at once |
 | `::: picture` | labelled points on a figure; `mode=find` turns it into "tap the …" |
 | `::: say` | lines the learner says aloud (every lesson has one in a language course) |
 | `::: listening … transcript=hidden` | a dialogue or passage heard first, then a check about it |
-| `::: cards` | the closing flashcards: every new word, once |
 
-- **Every question carries its answer** in its block. Nothing is answered in a list at the end.
-- **Teach a closed set whole**: show the whole alphabet, paradigm or number range in one board,
-  then practise the tricky members. (Week 1 of Spanish once skipped *a, be, ce, de*; it was caught.)
-- **Mediation where it fits**: "Your friend does not speak Spanish. What does this sign say?"
-- **Build on what came before**: use earlier forms freely; a later form only as a labelled fixed
-  phrase.
+- **One right pick solves a check**, so never write "pick all that apply". Two `[x]` options are
+  fine only when each alone is a complete right answer (2/3 and 4/6).
+- **Typed answers are compared by value** (3/4 and 6/8 both count): to ask for simplest form, ask
+  for one number or use a check.
+- **A figure cannot follow New numbers**: keep the pictured amount fixed, or caption it "for example".
+- **Check every parameter combination**: no zero where it means nothing, no result the text rules out,
+  no mistake that equals the answer. The checks try them all.
+- **Teach a closed set whole** (an alphabet, a paradigm), then practise the tricky members.
+- **Build on what came before**: earlier forms freely; a later form only as a labelled phrase.
 
 ## 4. Visualisation
 
@@ -100,35 +101,21 @@ Use a picture wherever it is clearer than words, and make every picture carry th
 
 ## 5. Closing every lesson
 
-- **`## Key points`** holding `::: concept title="Key points"`: every concept of the lesson, grouped
-  under 2–5 `###` headings named after its topics, one two-column table per group. A lesson with only
-  a few concepts uses one table and no heading.
+- The **last screen** holds `::: concept title="Key point"`: the lesson's idea in one or two lines,
+  then one mixed question.
+- A **level check** (the last lesson of a level) is 8–10 practice screens across the level's skills,
+  mostly problems with params; it needs no Key point.
+- Language courses may still close a lesson with `::: cards` for its new words (`keyTerms` match);
+  older courses' grouped "Key points" tables (below) stay until a course is converted.
 
-  ```
-  ### Divisibility and remainders
+<details><summary>The older Key points table format, kept for courses not yet converted</summary>
 
-  | # | Rule |
-  | --- | --- |
-  | F3 | **Divisibility tests**<br>• $2, 5$: last digit · $4$: last two digits<br>• $3, 9$: digit sum<br>_e.g._ by $72$ means by $8$ and by $9$ |
-  | F4 | **Division identity**<br>Dividend $=$ divisor $\times$ quotient $+$ remainder<br>_e.g._ $13 \times 9 + 5 = 122$ |
-  ```
+- `## Key points` holding `::: concept title="Key points"`: every concept of the lesson, grouped
+  under 2–5 `###` headings, one two-column table per group (`| # | Rule |`, the number on the left,
+  the name in bold then one rule per line with `<br>`, then an `_e.g._` line). Never head a column
+  "Formula" in the workspaces whose `build.mjs` collapses formula sheets.
 
-  - **Left cell: only the number** the tests cite (`F3`, `R3`), or empty for a concept with no number.
-    The reader shrinks a first column of short labels to fit, so the right cell gets most of a phone's
-    width; a name in the left cell made it take about 40%. A group with no numbers is a one-column table.
-  - **Right cell**: the name in bold on the first line, then one rule per line (`<br>` between lines),
-    each starting with `• ` when there are two or more, and last an `_e.g._` line with an example that
-    shows its step (`$8^{43}$: $43 = 4 \times 10 + 3$, so as $8^3$: $2$`), never a bare `input → answer`.
-  - Never join rules with semicolons, and never put a literal `|` in a cell (escape it as `\|`).
-  - Cell text is inline only: no lists, headings or blocks inside a cell.
-  - Never head a column "Formula" (or "Rule" in the verbal and reasoning workspaces): their `build.mjs`
-    collapses such a table as a formula sheet. Those workspaces use `| # | Key point |`.
-  - A revision lesson has one group per topic of the course and one row per number: the name in bold,
-    then the formula (or rule), no example. Keep any name or number the revision tests cite.
-  - The aptitude and verbal-reasoning workspaces write the box as a grouped list and convert it with
-    `kp-table.mjs`; see their `KEY_POINTS_BRIEF.md`.
-- **`::: cards`** after it: every new word, term or form, front = the item (marked, with gender),
-  back = the meaning; `keyTerms` match the cards.
+</details>
 
 ## 6. Coverage
 
@@ -211,7 +198,10 @@ do both: a grammar-first title, the situation as a subtitle, and a contents row.
 - A **review or lab day** names what it reviews: "Review: past and future · my weekend".
 - A day **without new grammar** (sounds, script, vocabulary, a skill) names that: "Vowels (अ आ इ ई) ·
   one beat or two", "Vocabulary · words by topic".
-- **Subtitle**: the module's `subtitle` names the situation or theme in words a learner relates to
+- **Subtitle** (courses generated from 2026-12-28): the importer writes the **week's theme**, which
+  is the level's name, to every module of that week; the course page shows it as "Level 2 · Comparing
+  fractions". Older courses keep the rule below.
+- **Subtitle** (older courses): the module's `subtitle` names the situation or theme in words a learner relates to
   ("How Spanish sounds, and saying hello", "ह्यः अपठम्: what I did yesterday" — the names the
   modules carried before this rule). The course preview page shows it under the title in place of
   the progress count; the learning sidebar keeps the count ("2 of 2 items done").
@@ -230,7 +220,8 @@ do both: a grammar-first title, the situation as a subtitle, and a contents row.
 ## 12. Lessons learnt
 
 - Concepts missing → readers could practise but not understand. Practice missing → they read and
-  forgot. Both, alternating, is the shape.
+  forgot. Then (2026-12) the screen shape: ask, explain in a line, practise, one screen at a time.
+- Writers given "pick all" wording wrote checks that one tap solves; the checks now refuse it.
 - A concept title that repeats its heading shows twice; leave it out.
 - Long rewrites drift: re-run coverage and the key check after every pass.
 - Subagents treat the latest user message as their whole task; state the authorisation and the

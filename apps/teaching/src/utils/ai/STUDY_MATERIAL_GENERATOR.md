@@ -40,16 +40,15 @@ lessons after the subject's existing rows, and reloads the roll-up.
 
 ## What every lesson contains
 
-**The lesson design is `LESSON_DESIGN.md`**, and the prompt follows it (2026-10-18): learn, then
-play — a title and what the student will be able to do; one `##` topic per idea, opening with a
-`::: concept` (definition, intuition, the formal statement, examples, one "Watch out"); practice
-straight after it in `::: check`, `::: reveal`, `::: steps` (worked examples) and `::: picture`
-blocks, never more than two concepts in a row; a `## Key points` concept naming every idea; and a
-`::: cards` block that matches `keyTerms`. The prompt's "Interactive blocks" section
-(`ACTIVITY_RULES` in `packages/shared/src/ai/activities.ts`) gives the syntax, and its quality rules
-add "usually" over false absolutes, pictures that agree with their questions, and no valid answer
-marked wrong. On import `checkLessonShape` warns on a lesson without concepts, Key points or cards,
-and `checkActivities` errors on a block that does not parse.
+Every lesson is a run of screens (`LESSON_DESIGN.md` §1, since 2026-12-28): a title and what the
+student will be able to do; 8–12 `##` screens, each with one question (`::: check` with exactly one
+right option and a note on every wrong one, or a ` ```problem ` with parameters) or one short
+`::: concept` on an Idea screen; the first screen asks before anything is explained; the last is a
+`Key point` and one question. The prompt's "Lesson", "Interactive blocks" and "Problems" sections
+(`SCREEN_RULES` and `PROBLEM_RULES` in `packages/shared/src/ai/screens.ts`, `ACTIVITY_RULES` in
+`activities.ts`) give the syntax. On import `checkLessonScreens` errors on a problem that does not
+parse or compute for some parameter value and on a "pick all" check, and warns on the shape;
+`checkActivities` errors on a block that does not parse.
 
 
 The prompt fixes that shape so the set reads as one course. The exam-preparation sheet gathers every key term A–Z, the

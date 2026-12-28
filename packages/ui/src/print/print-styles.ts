@@ -49,6 +49,10 @@ export const buildPrintCss = ({ footer }: IPageText): string => `
   @bottom-right { content: none; }
 }
 .print-watermark { display: none; }
+/* The window scrolls a printout, and the apps show a scrollbar thumb only on a hovered box, so on
+   screen the page's track read as an empty strip beside the toolbar; here the thumb always shows. */
+html::-webkit-scrollbar-thumb { background-color: hsl(var(--muted-foreground) / 0.35); }
+html::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.55); }
 /* The app's dark root is still an ancestor, so a figure's \`dark:invert\` matches; outranks it. */
 [data-theme='light'] .print-exact img { filter: none !important; }
 @media print {

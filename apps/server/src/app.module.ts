@@ -1,5 +1,6 @@
 import { ActivityLogModule } from '@modules/activity-log/activity-log.module';
 import { BatchModule } from '@modules/batch/batch.module';
+import { AttemptModule } from '@modules/attempt/attempt.module';
 import { BookmarkModule } from '@modules/bookmark/bookmark.module';
 import { ChapterModule } from '@modules/chapter/chapter.module';
 import { CommonModule } from '@modules/common/common.module';
@@ -131,6 +132,7 @@ const CLOUD_LOGGING_SEVERITY: Record<string, string> = { trace: 'DEBUG', warn: '
     MeetModule,
     PlanModule,
     BookmarkModule,
+    AttemptModule,
     ReactionModule,
     FollowerModule,
     OtpModule,

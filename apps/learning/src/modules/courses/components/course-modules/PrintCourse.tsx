@@ -1,4 +1,12 @@
-import { BookOpenTextIcon, CaretDownIcon, ClipboardTextIcon, PrinterIcon, StackIcon } from '@phosphor-icons/react';
+import {
+  BookOpenTextIcon,
+  CaretDownIcon,
+  ClipboardTextIcon,
+  NotebookIcon,
+  PrinterIcon,
+  StackIcon,
+} from '@phosphor-icons/react';
+import Router from 'next/router';
 import { Button, Menu, Tooltip } from '@repo/ui/app';
 import { cn } from '@repo/ui/lib';
 import { useWindowDimensions } from '@hooks/dimensions.hook';
@@ -64,7 +72,15 @@ export const getPrintMenuItems = (
   courseId: string,
   courseModuleId: string,
   testPaperId: string | null,
-): ILessonMenuItem[] => [READ_COURSE_ITEM, ...getPrintOnlyItems(courseId, courseModuleId, testPaperId)];
+): ILessonMenuItem[] => [
+  READ_COURSE_ITEM,
+  {
+    label: 'Quick revision',
+    onClick: () => void Router.push(`/courses/${courseId}/notes`),
+    icon: <NotebookIcon weight="bold" className="h-4 w-4" />,
+  },
+  ...getPrintOnlyItems(courseId, courseModuleId, testPaperId),
+];
 
 /**
  * A visible way to print from the learning view's top bar: a soft pill in the primary tone with

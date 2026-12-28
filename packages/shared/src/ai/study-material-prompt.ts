@@ -6,6 +6,7 @@ import { SCENE_RULES } from './scenes';
 import { FIGURE_RULES } from './figures';
 import { pronunciationRules } from './pronunciation';
 import { ACTIVITY_RULES } from './activities';
+import { PROBLEM_RULES, SCREEN_RULES } from './screens';
 import {
   type IAiMaterialContext,
   type IAiMaterialSetup,
@@ -171,20 +172,12 @@ ${includeExamPrep ? `- M${lessonCount + 1}: kind "examPrep", level "hard" — th
 
 ${coverageClause(isPlanned, scope)} When chapters are given, set each lesson's "chapter" to the id of the chapter it mainly covers.
 
-# What every lesson contains (as Markdown in "content"): learn, then play
+# What every lesson contains (as Markdown in "content"): screens
 
-A lesson alternates a few ideas, each explained, with practice that uses exactly those ideas, again and again until every idea of the lesson is covered, and closes with the key points of all of them. Nothing is answered in a list at the end: every question carries its answer inside its block.
-
-1. **# Title** — then one or two lines on what the student will be able to do afterwards, and the ideas it assumes (with the M-ref where they were taught, when it is in this set).
-2. **One "##" topic per idea**, each one screen: about 30–150 words of prose, or one block or picture with a few lines. A topic opens with a **::: concept** block that teaches the idea: a plain-language definition, the intuition or a real-life picture, then the formal statement, law or formula with every symbol named and its unit, two to four examples, and one common mistake as "**Watch out:** …". A concept's title is given only when the heading does not already name the idea.
-3. **Practice straight after each concept**, using exactly that idea: a **::: check** or **::: reveal** for questions (rising difficulty across the lesson), **::: steps** for a worked example built one step at a time (two to four worked examples per lesson, at least one numerical and one conceptual where the subject allows, units at every step), and a **::: picture** or figure where a picture is clearer than words. Never more than two concepts in a row without practice between them.
-4. **Applications** belong in the concept or in a question ("where this shows up"), not in a section of their own.
-5. **## Key points** — near the end, one **::: concept title="Key points"** holding one bullet per idea of the lesson: the rule in a few words and one example. Every concept of the lesson appears there. This is what a student re-reads the night before.
-6. **## Remember** — last, one **::: cards** block with every term introduced in the lesson as "- term :: one-sentence definition". The same terms go in "keyTerms".
-
-There are no separate "Check yourself", "Answers", "Important notes", "Key terms" or "Summary" sections: the blocks above replace them.
-
-Depth follows the level: easy lessons use everyday language and short steps; hard lessons use exam-style reasoning and combine ideas. Formulas in LaTeX, always. A lesson is as long as its ideas need, usually 900 to 2000 words; coverage comes before brevity, but prose that does not teach is cut.
+1. **# Title** — then one line on what the student will be able to do afterwards.
+2. **Screens**, each a "##" heading with a short title (1–4 words):
+${SCREEN_RULES}
+Every question carries its answer inside its block; there are no "Check yourself", "Answers", "Summary" or "Key terms" sections. Depth follows the level: easy lessons use everyday pictures and one-step questions; hard lessons combine ideas and use exam-style reasoning. Formulas in LaTeX, always. "keyTerms" still lists the terms the lesson introduces.
 ${examPrepSection(includeExamPrep, setup.examStyle)}
 ${resourceRules}${continuation}
 # Quality rules
@@ -192,7 +185,7 @@ ${resourceRules}${continuation}
 1. Accurate for the ${setup.examStyle} syllabus at ${context.standard.name}; SI units, standard symbols and terminology. State constants where a value is used.
 2. Say why, not just what. Every rule comes with its reason or its derivation at the appropriate level.
 3. Original prose. Do not copy passages from any source; cite by linking in the resources instead.
-4. "tag" is a 1–4 word snake_case topic such as "newtons_second_law". "durationMins" is how long a student needs to work through the lesson properly, typically 25 to 60.
+4. "tag" is a 1–4 word snake_case topic such as "newtons_second_law". "durationMins" is how long a student needs to work through the lesson, typically 8 to 15.
 5. "topics" lists the lesson's topics in order, three to eight short phrases.
 6. No false "always" or "never": where a rule has exceptions, say "usually" and give the counter-example. Teach a form or law by the rule that really governs it, checked against the textbook rather than remembered.
 7. Show what is clearer seen than read: a figure, a labelled picture, a 3D graph or scene, a table. A picture, its caption and any question that uses it state the same numbers, names and positions; a map is drawn from an authoritative boundary, never freehand.
@@ -204,6 +197,9 @@ Markdown, restricted to:${MARKDOWN_RULES}
 
 # Interactive blocks
 ${ACTIVITY_RULES}
+
+# Problems
+${PROBLEM_RULES}
 
 # Figures
 ${FIGURE_RULES}
@@ -228,7 +224,7 @@ interface Output {
   outline: string[];            // one line per topic of the scope, in teaching order
   part?: { index: number; total: number };   // only when the reply is split, see above${courseModuleField(setup)}
   materials: Array<{
-    ref: string;                // "M1", "M2" … in ladder order
+    ref: string;                // ${isPlanned ? 'exactly the ref listed for the lesson under "The ladder" (L1, L2 …)' : '"M1", "M2" … in ladder order'}
     kind: "lesson" | "examPrep";
     name: string;               // the lesson title
     level: ${Object.values(LevelType)
@@ -267,8 +263,8 @@ interface Output {
 # Before you answer, check
 
 - ${countChecklist(isPlanned, lessonCount, includeExamPrep, setup)}
-- Every lesson is learn, then play: each idea in a ::: concept followed by practice, never more than two concepts in a row, a closing "Key points" concept naming every idea, and a ::: cards block matching "keyTerms"; every "outline" line is taught by some lesson.
-- Every ::: block is closed with ":::", every ::: check has at least one [x], and no option marked wrong is also correct.
+- Every lesson is 8–12 screens: the first asks before it explains, each has one question (or one ::: concept on an Idea screen), prose stays under 40 words a screen, and the last is a Key point and one question; every "outline" line is taught by some lesson.
+- Every ::: block is closed with ":::", every ::: check has exactly one [x] and a " :: " note on each wrong option, every question has a skill, and every \`\`\`problem computes for every value of its params.
 - No topic of ${scope} is missing; no two lessons teach the same thing.
 - Every resource address is real, public and one you have seen; every id comes from the workspace data.
 - Every backslash inside a JSON string is doubled, newlines are \\n, and the JSON parses.`;

@@ -20,4 +20,6 @@ export * from './enrollment.interface';
 export * from './order.interface';
 export * from './discussion.interface';
 export * from './scene3d.interface';
+export * from './problem.interface';
+export * from './attempt.interface';
 export * from './ticket.interface';

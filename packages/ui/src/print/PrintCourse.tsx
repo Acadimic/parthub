@@ -148,6 +148,46 @@ const Cover = ({ data, eyebrow, surface }: { data: IPrintCourse; eyebrow: string
   );
 };
 
+export interface IPrintNotesCoverProps {
+  courseName: string;
+  /** The course's cover image key, or '' for none. */
+  thumbnail: string;
+  /** The line above the title: "Quick revision · Class 11 · Physics". */
+  eyebrow: string;
+  stats: { value: string | number; label: string }[];
+  surface: PrintSurface;
+}
+
+/** The front page of a course's quick-revision printout, in the course cover's own design. */
+export const PrintNotesCover = ({ courseName, thumbnail, eyebrow, stats, surface }: IPrintNotesCoverProps) => (
+  <section className="print-cover relative flex h-[297mm] flex-col overflow-hidden rounded-md bg-card px-[20mm] pb-[18mm] pt-[22mm] shadow-sm max-sm:h-auto max-sm:px-5 max-sm:pb-6 max-sm:pt-8 print:break-after-page print:rounded-none print:shadow-none">
+    <CoverArt />
+    {thumbnail ? <Thumbnail src={thumbnail} /> : null}
+    <PrintLogo surface={surface} className="relative h-[11mm] w-auto self-start max-sm:h-8" />
+    <p className="relative mt-[48mm] max-sm:mt-24 text-[9pt] font-bold uppercase tracking-[0.14em] text-primary">
+      {eyebrow}
+    </p>
+    <h1 className="relative mt-[5mm] max-w-[150mm] break-words text-[38pt] font-extrabold leading-[1.05] tracking-[-0.02em] max-sm:text-[24pt]">
+      {courseName}
+    </h1>
+    <p className="relative mt-[6mm] max-w-[135mm] text-[12pt] leading-[1.45] text-muted-foreground max-sm:text-[10.5pt]">
+      Every formula and key point of the course, level by level, to read through before a test.
+    </p>
+    <div className="relative mt-[12mm] grid max-w-[160mm] grid-cols-3 gap-[4mm] max-sm:mt-8 max-sm:gap-2">
+      {stats.map((stat) => (
+        <CoverStat key={stat.label} value={stat.value} label={stat.label} />
+      ))}
+    </div>
+    <div className="relative mt-auto flex items-end justify-between border-t border-border pt-[6mm] text-[9pt] text-muted-foreground max-sm:mt-8 max-sm:gap-4">
+      <div>
+        <div>Made with Acadimic</div>
+        <AcadimicLink className="text-[10pt] font-bold text-primary" />
+      </div>
+      {surface === 'print' ? <div className="text-right">Printed {formatPrintDate(new Date())}</div> : null}
+    </div>
+  </section>
+);
+
 const Contents = ({ modules }: { modules: IPrintModule[] }) => (
   <PrintSheet isNewPage={false}>
     <p className="text-[8.5pt] font-bold uppercase tracking-[0.14em] text-primary">Contents</p>

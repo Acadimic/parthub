@@ -1,4 +1,5 @@
 import { PermissionItem, Subdomain } from '@repo/shared/enums';
+import { type ILessonNotes } from '@repo/shared/utils';
 import { Subdomains } from '@decorators/subdomains.decorator';
 import { Permissions } from '@decorators/permissions.decorator';
 import { Public } from '@decorators/public.decorator';
@@ -139,6 +140,16 @@ export class CourseController {
     const courseModules = await this.courseService.getCourseModulesWithContents(org, courseId, 'outline');
     if (!courseModules) throw new NotFoundException('Course not found.');
     return courseModules;
+  }
+
+  /** Every lesson's concept cards — formulas, ideas, Key points — grouped later by level. */
+  @Get('course/notes/:courseId')
+  @Subdomains(Subdomain.TEACH, Subdomain.LEARN)
+  @Permissions(PermissionItem.VIEW_COURSE)
+  async getCourseNotes(@Param('courseId') courseId: string): Promise<ILessonNotes[]> {
+    const notes = await this.courseService.getCourseNotes(this.requestContextService.getOrgId(), courseId);
+    if (!notes) throw new NotFoundException('Course not found.');
+    return notes;
   }
 
   /**

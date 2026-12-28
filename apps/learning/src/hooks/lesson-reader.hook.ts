@@ -1,7 +1,7 @@
 import { LessonViewMode } from '@enums';
 import { type ILessonPage } from '@interfaces';
-import { type IMaterial, useSelectorLookups } from '@stores';
-import { getEdgeLabel, getLessonPages } from '@utils/helpers';
+import { type IMaterial, useCourseStore, useMaterialStore, useSelectorLookups } from '@stores';
+import { getEdgeLabel, getLessonPages, getModuleNotesPage } from '@utils/helpers';
 import { useMemo } from 'react';
 import { useCourse } from './course.hook';
 
@@ -10,11 +10,24 @@ import { useCourse } from './course.hook';
  * page and Next on the last hand over to the item pager, so the whole course reads as one sequence.
  */
 export const useLessonReader = (material: IMaterial | undefined) => {
-  const { selectedCourseId, selectedLessonPageIndex, setSelectedLessonPageIndex, lessonViewMode } =
-    useSelectorLookups();
+  const {
+    selectedCourseId,
+    selectedCourseModuleId,
+    selectedLessonPageIndex,
+    setSelectedLessonPageIndex,
+    lessonViewMode,
+  } = useSelectorLookups();
+  const courseModule = useCourseStore((state) => state.courseModuleMap[selectedCourseModuleId]);
+  const materialMap = useMaterialStore((state) => state.materialMap);
+  const isReader = lessonViewMode === LessonViewMode.READER;
   const { getCourseItems, getSelectedItemIndex, selectAdjacentItem } = useCourse();
   // Rows are immutable, so the identity check is what says the lesson changed.
-  const pages: ILessonPage[] = useMemo(() => (material ? getLessonPages(material) : []), [material]);
+  // The topic reader ends a module with its notes on a page of their own; the player does not.
+  const pages: ILessonPage[] = useMemo(() => {
+    if (!material) return [];
+    const notesPage = isReader ? getModuleNotesPage(material._id, courseModule, materialMap) : null;
+    return notesPage ? [...getLessonPages(material), notesPage] : getLessonPages(material);
+  }, [material, isReader, courseModule, materialMap]);
 
   const lastIndex = Math.max(pages.length - 1, 0);
   const pageIndex = selectedLessonPageIndex === 'last' ? lastIndex : Math.min(selectedLessonPageIndex, lastIndex);
@@ -26,6 +39,9 @@ export const useLessonReader = (material: IMaterial | undefined) => {
 
   const isFirstPage = pageIndex === 0;
   const isLastPage = pageIndex === lastIndex;
+  // The lesson's own end: its last topic or any page after it (the module notes), which is where
+  // leaving finishes the lesson, whether or not a notes page follows.
+  const isLessonEnd = !!material && pageIndex >= getLessonPages(material).length - 1;
   const previousItem = items[itemIndex - 1];
   const nextItem = items[itemIndex + 1];
 
@@ -40,12 +56,14 @@ export const useLessonReader = (material: IMaterial | undefined) => {
   };
 
   return {
-    isReader: lessonViewMode === LessonViewMode.READER,
+    isReader,
+    isPlayer: lessonViewMode === LessonViewMode.PLAY,
     pages,
     page,
     pageIndex,
     isFirstPage,
     isLastPage,
+    isLessonEnd,
     /** Where the lesson sits in the course's flat sequence of lessons and tests. */
     itemIndex,
     itemCount: items.length,

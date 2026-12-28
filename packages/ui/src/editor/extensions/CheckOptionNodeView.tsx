@@ -28,7 +28,20 @@ export const CheckOptionNodeView = ({ node, updateAttributes }: NodeViewProps) =
           <XCircleIcon className="h-5 w-5 text-muted-foreground" weight="regular" />
         )}
       </button>
-      <NodeViewContent className="min-w-0 flex-1" />
+      <div className="min-w-0 flex-1">
+        <NodeViewContent />
+        {isCorrect ? null : (
+          <input
+            type="text"
+            contentEditable={false}
+            value={String(node.attrs.feedback ?? '')}
+            onChange={(event) => updateAttributes({ feedback: event.target.value })}
+            placeholder="What picking this shows (optional)"
+            aria-label="What picking this option shows"
+            className="mb-1.5 w-full border-0 border-t border-dashed border-border bg-transparent px-0 py-1 text-xs text-muted-foreground focus-visible:outline-none"
+          />
+        )}
+      </div>
     </NodeViewWrapper>
   );
 };

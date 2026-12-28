@@ -14,6 +14,7 @@ import { ActivityExtensions } from './extensions/activities';
 import { ListeningNode } from './extensions/listening';
 import { MathExtensions } from './extensions/math-nodes';
 import { Pronunciation } from './extensions/pronunciation';
+import { ProblemBlock } from './extensions/problem';
 import { Scene3DBlock } from './extensions/scene3d';
 import { TableExtensions } from './extensions/table';
 import { originToAttr, SceneDialog } from './scene/SceneDialog';
@@ -128,6 +129,7 @@ export const RichTextEditor = ({
       Pronunciation.configure({ defaultLanguage }),
       ListeningNode.configure({ defaultLanguage }),
       Scene3DBlock,
+      ProblemBlock,
       ...ActivityExtensions,
     ],
     content: value?.doc ?? null,

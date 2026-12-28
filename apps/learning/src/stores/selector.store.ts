@@ -3,7 +3,6 @@ import { type AttachmentDto } from '@repo/shared/contracts';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { CourseItemType, CourseOutlineTab, LessonViewMode, QuestionType, StorageKey } from '../enums';
-import { readLessonViewMode, writeLessonViewMode } from '../utils/helpers/lesson-pages';
 
 /**
  * What the learner currently has selected. **Ids and plain values only.**
@@ -42,6 +41,8 @@ export interface ISelectorState {
   isCourseOutlineHidden: boolean;
   /** The whole course as pages in a modal over the learning view, from the Print menu or the view pill. */
   isCourseBookOpen: boolean;
+  /** The course's notes in the learning view's content area, from the Course notes row in Contents. */
+  isCourseNotesOpen: boolean;
   /** The course page's Reviews accordion; opened by its header, the hero's stars and a `#reviews` hash. */
   isCourseReviewsOpen: boolean;
   /** The Explore sheet on a small screen; opened from the tab bar and the header's search icon. */
@@ -77,6 +78,7 @@ export interface ISelectorState {
   setIsCourseMenuOpen: (value: boolean) => void;
   setIsCourseOutlineHidden: (value: boolean) => void;
   setIsCourseBookOpen: (value: boolean) => void;
+  setIsCourseNotesOpen: (value: boolean) => void;
   setIsCourseReviewsOpen: (value: boolean) => void;
   setIsExploreOpen: (value: boolean) => void;
   setSelectedContent: (value: IRichText | null) => void;
@@ -124,6 +126,7 @@ const INITIAL = {
   isCourseMenuOpen: false,
   isCourseOutlineHidden: false,
   isCourseBookOpen: false,
+  isCourseNotesOpen: false,
   isCourseReviewsOpen: false,
   isExploreOpen: false,
   selectedContent: null,
@@ -131,7 +134,8 @@ const INITIAL = {
   selectedLessonPageIndex: 0,
   // On the server there is nothing to read; on the client the stored choice has to be in place
   // before the reader mounts, or a full-view learner's first topic is marked as read in passing.
-  lessonViewMode: typeof window === 'undefined' ? LessonViewMode.READER : readLessonViewMode(),
+  // Every lesson starts in Play (BRILLIANT_COURSES.md §4b); another view is for the lesson on screen only.
+  lessonViewMode: LessonViewMode.PLAY,
 };
 
 export const useSelectorStore = create<ISelectorState>()((set) => ({
@@ -144,7 +148,7 @@ export const useSelectorStore = create<ISelectorState>()((set) => ({
     set({ selectedUserId: value });
   },
   setSelectedTestPaperId: (value) => {
-    set({ selectedTestPaperId: value });
+    set({ selectedTestPaperId: value, isCourseNotesOpen: false });
   },
   setSelectedTestPaperSectionId: (value) => {
     set({ selectedTestPaperSectionId: value });
@@ -161,8 +165,13 @@ export const useSelectorStore = create<ISelectorState>()((set) => ({
   setSelectedChapterId: (value) => {
     set({ selectedChapterId: value });
   },
+  // Picking a lesson or a test takes the content area back from the course notes.
   setSelectedMaterialId: (value) => {
-    set({ selectedMaterialId: value });
+    set((state) => ({
+      selectedMaterialId: value,
+      isCourseNotesOpen: false,
+      ...(value && value !== state.selectedMaterialId ? { lessonViewMode: LessonViewMode.PLAY } : {}),
+    }));
   },
   setSelectedCourseId: (value) => {
     set({ selectedCourseId: value });
@@ -197,6 +206,9 @@ export const useSelectorStore = create<ISelectorState>()((set) => ({
   setIsCourseOutlineHidden: (value) => {
     set({ isCourseOutlineHidden: value });
   },
+  setIsCourseNotesOpen: (value) => {
+    set({ isCourseNotesOpen: value });
+  },
   setIsCourseBookOpen: (value) => {
     set({ isCourseBookOpen: value });
   },
@@ -217,7 +229,6 @@ export const useSelectorStore = create<ISelectorState>()((set) => ({
   },
   setLessonViewMode: (value) => {
     set({ lessonViewMode: value });
-    writeLessonViewMode(value);
   },
   removeSelectedTestPaperId: () => {
     set({ selectedTestPaperId: '' });

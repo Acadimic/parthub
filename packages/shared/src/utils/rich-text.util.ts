@@ -20,6 +20,7 @@ import {
 import { imageNode } from './rich-text-image.util';
 import { type IInlinePiece, splitInlineMath } from './rich-text-math.util';
 import { createEmptyRichText, docToPlainText, INLINE_CONTAINERS } from './rich-text-plain.util';
+import { problemFenceNode } from './problem/format.util';
 import { sceneFenceNode } from './scene/format.util';
 import { ACTIVITY_FENCE_NAMES, type ActivityFence } from './activity.util';
 import { activityFromMarkdown, type IActivityParsers } from './activity-markdown.util';
@@ -166,11 +167,11 @@ const readFence: BlockReader = (lines, index) => {
   }
   const text = body.join('\n');
   const info = lines[index].trim().slice(3).trim();
-  const scene = sceneFenceNode(info, text);
+  const block = sceneFenceNode(info, text) ?? problemFenceNode(info, text);
   const language = codeLanguageOf(info);
   const code: IRichTextNode = { type: 'codeBlock', content: [{ type: 'text', text }] };
   // `next` steps past the closing fence.
-  return { node: scene ?? (language ? { ...code, attrs: { language } } : code), next: cursor + 1 };
+  return { node: block ?? (language ? { ...code, attrs: { language } } : code), next: cursor + 1 };
 };
 
 /** The language named after an opening fence (```python), lower-cased; empty when there is none. */

@@ -6,6 +6,8 @@ import {
   getSpeechState,
   type ISpeechRequest,
   playSpeech,
+  playSpeechToEnd,
+  type SpeechOutcome,
   type SpeechStatus,
   stopSpeech,
   subscribeSpeech,
@@ -17,6 +19,8 @@ export interface IUseSpeech {
   /** The segment this control is speaking, or -1. */
   segment: number;
   play: (request: Omit<ISpeechRequest, 'id' | 'resolveUrl'>) => Promise<boolean>;
+  /** The same, saying whether it ran to its end; for a caller that moves on when it does. */
+  playToEnd: (request: Omit<ISpeechRequest, 'id' | 'resolveUrl'>) => Promise<SpeechOutcome>;
   stop: () => void;
 }
 
@@ -29,6 +33,7 @@ export const useSpeech = (id: string): IUseSpeech => {
     status: isMine ? state.status : 'idle',
     segment: isMine ? state.segment : -1,
     play: (request) => playSpeech({ ...request, id, resolveUrl: resolveMediaUrl }),
+    playToEnd: (request) => playSpeechToEnd({ ...request, id, resolveUrl: resolveMediaUrl }),
     stop: stopSpeech,
   };
 };

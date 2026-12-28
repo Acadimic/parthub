@@ -1,4 +1,7 @@
+import { Button } from '@repo/ui/app';
 import { Container } from '@components/others';
+import { NotebookIcon } from '@phosphor-icons/react';
+import { useRouter } from 'next/router';
 import { useCourse } from '@hooks/course.hook';
 import { cn } from '@repo/ui/lib';
 import { useCourseLookups, useEnrollmentLookups, useSelectedCourse, useSelectedUser } from '@stores';
@@ -12,12 +15,14 @@ import {
   getDefaultPlanId,
 } from './course-preview';
 import { CourseOutline } from './CourseOutline';
+import { LevelBoard } from './LevelBoard';
 import { CourseReviewsSection } from './course-discussion';
 
 /** The fixed header's height on a phone, which hides whatever scrolls up beneath it. */
 const HEADER_HEIGHT = 56;
 
 export const CoursePreview = () => {
+  const { push } = useRouter();
   const selectedCourse = useSelectedCourse();
   const isSignedIn = Boolean(useSelectedUser());
   // `PageLayout` shows a signed-in learner the phone tab bar below `md`; the action bar floats above it.
@@ -68,6 +73,23 @@ export const CoursePreview = () => {
                 onSelectPlan={setSelectedPlanId}
               />
             </div>
+            {/* A learner who can open the course sees it as a path of lessons first; a visitor sees what it covers. */}
+            {isSignedIn && !isLocked ? (
+              <section className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-lg font-semibold">Your path</h2>
+                  <Button
+                    isSecondary
+                    className="h-9 px-3 text-sm"
+                    onClick={() => void push(`/courses/${selectedCourse._id}/notes`)}
+                    leftsection={<NotebookIcon weight="bold" className="h-4 w-4" />}
+                  >
+                    Quick revision
+                  </Button>
+                </div>
+                <LevelBoard courseId={selectedCourse._id} onSelectItem={openItem} />
+              </section>
+            ) : null}
             <CourseHighlights course={selectedCourse} />
             <section className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold">Syllabus</h2>

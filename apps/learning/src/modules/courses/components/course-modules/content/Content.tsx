@@ -5,6 +5,7 @@ import { FullScreenBar, FullScreenStrip } from '@components/tools';
 import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import { type IMaterial, type ITestPaper, useCourseStore } from '@stores';
 import { LessonBodySkeleton } from '../../CourseSkeleton';
+import { LessonAnswers } from './LessonAnswers';
 import { MaterialItem } from './MaterialItem';
 import { TestPaperItem } from './TestPaperItem';
 
@@ -54,7 +55,11 @@ export const Content = ({
 
   const getMaterialView = (lesson: IMaterial) => {
     if (isModuleLoaded) {
-      return <MaterialItem material={lesson} isFullScreen={isFullScreen} onFullScreenChange={onFullScreenChange} />;
+      return (
+        <LessonAnswers courseId={courseId} courseModuleId={courseModuleId} material={lesson}>
+          <MaterialItem material={lesson} isFullScreen={isFullScreen} onFullScreenChange={onFullScreenChange} />
+        </LessonAnswers>
+      );
     }
     // In full screen the viewer owns the overlay, so while the next module loads this holds one of
     // its own; without it the page flashes through until the lesson arrives.

@@ -21,6 +21,7 @@ import {
   LockSimpleIcon,
   VideoCameraIcon,
 } from '@phosphor-icons/react';
+import { CourseNotesRow } from '@modules/notes';
 import { LivePulse, LiveClassesPanel, hasLiveSession } from '@modules/sessions';
 import { type ITabItem } from '@repo/ui/core';
 import {
@@ -29,6 +30,7 @@ import {
   useMaterialLookups,
   useMeetLookups,
   useSelectorLookups,
+  useSelectorStore,
   useTestPaperLookups,
 } from '@stores';
 import { getPlural } from '@utils/helpers';
@@ -94,7 +96,9 @@ const OutlineItem = ({ item, isPreview, isLocked, onSelect, moduleName }: IRowPr
   const { getModuleContentType, isItemCompleted, isItemSelected } = useCourse();
   const type = getModuleContentType(item.material, item.testPaper);
   const isCompleted = isItemCompleted(item);
-  const isSelected = !isPreview && isItemSelected(item);
+  // While the course notes fill the content area, they are the selection, not the lesson behind them.
+  const isNotesOpen = useSelectorStore((state) => state.isCourseNotesOpen);
+  const isSelected = !isPreview && !isNotesOpen && isItemSelected(item);
   const details = item.material ?? item.testPaper;
   const kinds = item.material ? getMaterialKinds(item.material) : [];
   const RowIcon = isLocked ? LockSimpleIcon : CONTENT_TYPE_ICONS[isCompleted ? ModuleContentType.COMPLETED : type];
@@ -223,7 +227,9 @@ const MODULE_RAIL_CLASS =
 
 /** The syllabus: one folding panel per module, with its lessons and tests inside. */
 const ModuleList = ({ courseId, courseModules, isPreview, isLocked, onSelectItem }: IListProps) => {
-  const { isItemCompleted, selectItem } = useCourse();
+  const { isItemCompleted, selectItem, isCourseMenuOpen, handleCourseMenuClick } = useCourse();
+  // On a phone the outline is a drawer; opening the notes closes it, as picking a lesson does.
+  const onOpenNotes = () => isCourseMenuOpen && handleCourseMenuClick();
   const { getMaterialsByIds } = useMaterialLookups();
   const { getTestPapersByIds } = useTestPaperLookups();
   const { selectedCourseModuleId } = useSelectorLookups();
@@ -281,6 +287,8 @@ const ModuleList = ({ courseId, courseModules, isPreview, isLocked, onSelectItem
           />
         }
       />
+      {/* The notes are the enrolled learner's; the preview page links to them instead. */}
+      {isPreview ? null : <CourseNotesRow courseId={courseId} onOpen={onOpenNotes} />}
       <Accordion
         type="multiple"
         openIndexes={openIndexes}
@@ -333,7 +341,8 @@ const ModuleList = ({ courseId, courseModules, isPreview, isLocked, onSelectItem
 
 /** Every test paper in the course in one flat list, for a learner who only wants to practise. */
 const TestList = ({ courseId, courseModules, isPreview, isLocked, onSelectItem }: IListProps) => {
-  const { getCourseItems, isItemCompleted } = useCourse();
+  const { getCourseItems, isItemCompleted, isCourseMenuOpen, handleCourseMenuClick } = useCourse();
+  const onOpenNotes = () => isCourseMenuOpen && handleCourseMenuClick();
   const tests = getCourseItems(courseId).filter((item) => item.testPaper);
   const completedCount = tests.filter(isItemCompleted).length;
   const getModuleName = (courseModuleId: string) =>
@@ -354,6 +363,8 @@ const TestList = ({ courseId, courseModules, isPreview, isLocked, onSelectItem }
         summary={`${tests.length} ${getPlural(tests.length, 'test')} · ${completedCount} done`}
         isSticky={!isPreview}
       />
+      {/* The notes to revise from before a test, as in Contents. */}
+      {isPreview ? null : <CourseNotesRow courseId={courseId} onOpen={onOpenNotes} />}
       <div className="flex flex-col">
         {tests.map((item) => (
           <div

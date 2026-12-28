@@ -83,6 +83,7 @@ exported to Markdown and imported from Markdown — all four, or it would be los
 | `soundboard`                                                  | Sound board: wraps one table; each cell with a pronounced run is a tile that speaks when tapped. §3f                                 |
 | `flashcards` (`flashcard`, `flashcardFront`, `flashcardBack`) | Flashcards: front (usually pronounced) and back, turned with a tap. §3f                                                              |
 | `sayIt`                                                       | Say it: paragraphs, each with Listen, Record and My voice (recorded on the device only). §3f                                         |
+| `problem`                                                     | a question answered by doing: `attrs.spec` is its JSON (`IProblem`); typed answer, number line. §3g                                 |
 
 ### Inline
 
@@ -225,6 +226,17 @@ scored or stored.
   :::
   ```
 
+  A check may name its skill and a hint on the opening line, and a wrong option may say what
+  picking it shows after ` :: ` (2026-12-28, `LEARN_BY_DOING.md` §3a):
+
+  ```
+  ::: check skill=fractions.compare hint="Which pieces are bigger?"
+  Which is bigger?
+  - [x] $\frac{1}{2}$
+  - [ ] $\frac{1}{3}$ :: A bigger bottom number means smaller pieces.
+  :::
+  ```
+
   `::: reveal` (question, `---`, answer), `::: soundboard` (a pipe table), `::: cards`
   (`- front :: back` lines), `::: say` (paragraphs). A fence that does not hold what its kind needs
   stays text, and `checkActivities` in `@repo/shared/ai` reports it as an error on import.
@@ -258,6 +270,32 @@ shows it as a tinted panel with a rule down its left edge and a "Concept" label 
 reading screens look different from the interactive frames. `::: concept title="The past of -ar
 verbs"` … `:::`; it cannot hold another `:::` block. Lessons alternate a few concepts with playable
 blocks and end with a `::: concept title="Key points"` that lists the key items of every concept.
+
+### 3g. Problem blocks (2026-12-28)
+
+A `problem` block is one question a reader answers by doing: `spec` is its JSON (`IProblem` in
+`@repo/shared/interfaces`), stored as one string because a node attribute must be a primitive. Kinds: `input` (type a number or words;
+a microphone where the browser can listen) and `numberline` (place a point). `params` give
+whole-number ranges, `{a}` in the text is the drawn value and `answer` is arithmetic over them,
+so **New numbers** gives a fresh problem; `hint`, `why` and per-answer `mistakes` give feedback.
+`parseProblem` checks a spec and `gradeProblem` marks a response — the reader and the server call
+the same function. Markdown is a ` ```problem ` fence; the editor shows the reader's card with its
+JSON to edit (`extensions/ProblemNodeView.tsx`).
+
+```problem
+{ "kind": "input", "prompt": "What is {a} × {b}?", "params": { "a": [2, 9], "b": [2, 9] },
+  "answer": "a*b", "skill": "multiply.tables", "mistakes": [{ "answer": "a+b", "why": "You added." }] }
+```
+
+**Recorded answers.** A check and a problem are *answerable*: `listAnswerableBlocks` gives each an
+id hashed from its question, so an edit elsewhere in the lesson keeps its records. Inside an
+`AnswerReporter` (`content/answers.tsx`; the learning app wraps every lesson in one) each try is
+reported; the server's `attempt` module grades it again and keeps it, and mastery per skill is
+read from first tries (`mastery.util.ts`). Outside one — the editor, print — answering works and
+nothing is reported.
+
+**Read aloud.** `speechLinesOf` in `@repo/shared/utils` turns a topic into the lines a voice reads,
+equations as words (`latexToSpeech`); it never reads a check's "why" or a reveal's answer.
 
 ### Not supported, deliberately
 
@@ -378,6 +416,7 @@ paragraphs, so no input is dropped.
 | `[text]{lang=es-ES ipa="ˈola" translit=…}` (a `lang` is required)                | pronunciation mark                                                   |
 | `::: listening lang=… mode=passage\|dialogue [transcript=hidden]` … `:::`        | listening block; anything but paragraphs inside is flattened to text |
 | a ` ```scene3d ` fence holding a scene's JSON                                    | `scene3d` block when `parseScene` accepts it; a code block otherwise |
+| a ` ```problem ` fence holding a problem's JSON                                  | `problem` block when `parseProblem` accepts it; a code block otherwise |
 
 Rules worth knowing:
 

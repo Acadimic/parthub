@@ -1,5 +1,6 @@
 import { type MeetDto, type PublishedCoursesResponse } from '@repo/shared/contracts';
 import { type ICompletedModuleFields } from '@repo/shared/interfaces';
+import { type ILessonNotes } from '@repo/shared/utils';
 import { type ICourse, type ICourseModule, type IMaterial, type ITestPaper } from '@stores';
 import { API } from '../enums';
 import { callAuthApi, callUnAuthApi } from './http.service';
@@ -56,6 +57,9 @@ class CourseService {
   /** The same syllabus for a visitor with no session; only a published course answers. */
   getPublishedCourseOutline = async (courseId: string) =>
     callUnAuthApi<ICourseModuleContents[]>(`course/published/outline/${courseId}`, API.GET);
+
+  /** Every lesson's concept cards in course order: the course's notes, without the lesson bodies. */
+  getCourseNotes = async (courseId: string) => callAuthApi<ILessonNotes[]>(`course/course/notes/${courseId}`, API.GET);
 
   upsertCompletedModule = async (payload: ICompletedModuleFields) => {
     const url = 'course/completed/module/upsert';

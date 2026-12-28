@@ -12,3 +12,5 @@ export * from './test-paper.store';
 export * from './ticket.store';
 export * from './toast.store';
 export * from './user.store';
+export * from './attempt.store';
+export * from './notes.store';

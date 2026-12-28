@@ -2,12 +2,41 @@ import { cn } from '@repo/ui/lib';
 import { ViewTextContent } from '@components/tools';
 import { BlankState } from '@components/others';
 import { CollectionType, StorageKey } from '@enums';
+import { type ILessonPage } from '@interfaces';
 import { useLessonReader } from '@hooks/lesson-reader.hook';
 import { READER_SURFACE_ATTR, type ReaderEdge, useReaderGestures } from '@hooks/reader-gestures.hook';
 import { CaretLeftIcon, CaretRightIcon, HandTapIcon } from '@phosphor-icons/react';
 import { type IMaterial, useCourseStore, useSelectorLookups, useSelectorStore } from '@stores';
 import { useEffect, useRef, useState } from 'react';
+import { ModuleNotesView } from '@modules/notes';
 import { AttachmentContent } from './AttachmentContent';
+import { LessonSummary } from './LessonSummary';
+import { ReadAloudBar } from './ReadAloudBar';
+
+/** One page of the reader: a topic, the module's notes, or an attachment. */
+const PageBody = ({
+  page,
+  isFullScreen,
+  onFullScreenChange,
+}: { page: ILessonPage } & Pick<IProps, 'isFullScreen' | 'onFullScreenChange'>) => {
+  if (page.kind === 'attachment') {
+    return (
+      <AttachmentContent
+        attachment={page.attachment}
+        isFullScreen={isFullScreen}
+        onFullScreenChange={onFullScreenChange}
+      />
+    );
+  }
+  return (
+    <ViewTextContent
+      content={page.kind === 'section' ? page.content : null}
+      isFullScreen={isFullScreen}
+      onFullScreenChange={onFullScreenChange}
+      footer={page.kind === 'notes' ? <ModuleNotesView courseModuleId={page.courseModuleId} /> : null}
+    />
+  );
+};
 
 interface IProps {
   material: IMaterial;
@@ -97,7 +126,7 @@ const PageArrival = ({
  * until every page has been opened once.
  */
 export const TopicReader = ({ material, isFullScreen, onFullScreenChange }: IProps) => {
-  const { page, pageIndex, isLastPage, goNext, goPrevious } = useLessonReader(material);
+  const { page, pages, pageIndex, isLastPage, isLessonEnd, goNext, goPrevious, goToPage } = useLessonReader(material);
   const { selectedCourseId, selectedCourseModuleId, selectedLessonPageIndex } = useSelectorLookups();
   const { handlers, flash, tapCount } = useReaderGestures({ onNext: goNext, onPrevious: goPrevious });
   // Where the last page was, so the new one knows which side to arrive from. Across lessons the
@@ -128,7 +157,7 @@ export const TopicReader = ({ material, isFullScreen, onFullScreenChange }: IPro
   useEffect(() => {
     if (!page) return;
     useCourseStore.getState().markLessonPageViewed(material._id, page.key);
-    if (!isLastPage || !selectedCourseId || !selectedCourseModuleId) return;
+    if (!isLessonEnd || !selectedCourseId || !selectedCourseModuleId) return;
     // Leaving the last topic — back, forward, or by picking another — is what finishes the lesson.
     // Arriving is not: a learner may land here from the next lesson and only glance at it.
     const key = { course: selectedCourseId, courseModule: selectedCourseModuleId, collectionItem: material._id };
@@ -156,18 +185,30 @@ export const TopicReader = ({ material, isFullScreen, onFullScreenChange }: IPro
     <div className="relative h-full w-full" {...{ [READER_SURFACE_ATTR]: '' }} {...handlers}>
       {flash ? <EdgeFlash edge={flash} /> : null}
       {isHintOpen ? <TapHint onDone={dismissHint} /> : null}
-      {/* Keyed by page so each one mounts fresh, starts at its top and plays its arrival. */}
-      <PageArrival key={`${material._id}:${page.key}`} direction={direction} isAnimated={!isFullScreen}>
+      <div className="flex h-full w-full flex-col">
         {page.kind === 'section' ? (
-          <ViewTextContent content={page.content} isFullScreen={isFullScreen} onFullScreenChange={onFullScreenChange} />
-        ) : (
-          <AttachmentContent
-            attachment={page.attachment}
-            isFullScreen={isFullScreen}
-            onFullScreenChange={onFullScreenChange}
-          />
-        )}
-      </PageArrival>
+          <div className="flex flex-col gap-2 px-3 pt-2">
+            {page.kind === 'section' ? (
+              <ReadAloudBar
+                pageKey={`${material._id}:${page.key}`}
+                content={page.content}
+                lang="en-GB"
+                onDone={goNext}
+                isLastPage={isLastPage}
+              />
+            ) : null}
+            {isLessonEnd && selectedCourseId ? (
+              <LessonSummary courseId={selectedCourseId} material={material} pages={pages} onGoToPage={goToPage} />
+            ) : null}
+          </div>
+        ) : null}
+        <div className="min-h-0 flex-1">
+          {/* Keyed by page so each one mounts fresh, starts at its top and plays its arrival. */}
+          <PageArrival key={`${material._id}:${page.key}`} direction={direction} isAnimated={!isFullScreen}>
+            <PageBody page={page} isFullScreen={isFullScreen} onFullScreenChange={onFullScreenChange} />
+          </PageArrival>
+        </div>
+      </div>
     </div>
   );
 };
