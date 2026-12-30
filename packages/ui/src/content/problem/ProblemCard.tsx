@@ -8,8 +8,10 @@ import {
 import type { IProblem, IRichTextNode } from '@repo/shared/interfaces';
 import {
   drawProblemValues,
+  evaluateProblemExpression,
   fillProblemText,
   firstProblemValues,
+  formatProblemNumber,
   gradeProblem,
   type IProblemGrade,
   parseProblem,
@@ -210,6 +212,14 @@ const ProblemPlay = ({ node, problem }: IProblemPlayProps) => {
     return result;
   };
 
+  /** The right answer takes the learner's place: in the box, or as the point on the line. */
+  const showAnswer = () => {
+    const { expected } = gradeProblem(problem, values, '');
+    const target = evaluateProblemExpression(problem.answer, values);
+    setResponse(problem.kind === 'numberline' && target !== null ? formatProblemNumber(target) : expected);
+    setIsAnswerShown(true);
+  };
+
   const isPlayed = useProblemInPlayer({
     problem,
     values,
@@ -218,7 +228,7 @@ const ProblemPlay = ({ node, problem }: IProblemPlayProps) => {
     onRetry: () => setGrade(null),
     onShow: (expected) => {
       setGrade((current) => current ?? { isCorrect: false, expected, mistake: '' });
-      setIsAnswerShown(true);
+      showAnswer();
     },
   });
 
@@ -292,7 +302,7 @@ const ProblemPlay = ({ node, problem }: IProblemPlayProps) => {
           isAnswerShown={isAnswerShown}
           why={problem.why ?? ''}
           values={values}
-          onShowAnswer={() => setIsAnswerShown(true)}
+          onShowAnswer={showAnswer}
         />
       ) : null}
     </ActivityFrame>

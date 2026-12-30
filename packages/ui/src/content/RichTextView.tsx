@@ -37,6 +37,7 @@ import { cn } from '../lib/cn';
 import { CodeBlock } from './CodeBlock';
 import { spokenOf } from './activities/ActivityFrame';
 import { CheckBlock } from './activities/CheckBlock';
+import { canShuffleOptions } from './activities/option-order';
 import { FlashcardDeck } from './activities/FlashcardDeck';
 import { RevealBlock } from './activities/RevealBlock';
 import { PictureLabels } from './activities/PictureLabels';
@@ -275,6 +276,7 @@ const NODE_RENDERERS: Record<string, (node: IRichTextNode, children: ReactNode, 
         key={key}
         node={node}
         hint={stringAttr(node.attrs, 'hint')}
+        canShuffle={canShuffleOptions(options.map((option) => docToPlainText(option)))}
         prompt={renderPart(node, CHECK_PROMPT_NODE, `${key}.q`)}
         options={options.map((option, index) => {
           const spoken = spokenOf(option);

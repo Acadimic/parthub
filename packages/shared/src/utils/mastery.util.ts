@@ -37,8 +37,10 @@ export const MASTERY_LABELS: Record<ISkillMastery['level'], string> = {
   mastered: 'Mastered',
 };
 
-/** `fractions.compare` → "Fractions compare": a skill tag as a learner reads it. */
+/** `fractions.equal-parts` → "Fractions: equal parts": a skill tag as a learner reads it. */
 export const skillLabel = (skill: string): string => {
-  const words = skill.replace(/[._-]+/g, ' ').trim();
-  return words ? words[0].toUpperCase() + words.slice(1) : skill;
+  const [topic = '', ...rest] = skill.split('.');
+  const words = (text: string) => text.replace(/[._-]+/g, ' ').trim();
+  const name = [words(topic), words(rest.join(' '))].filter(Boolean).join(': ');
+  return name ? name[0].toUpperCase() + name.slice(1) : skill;
 };

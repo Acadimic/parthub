@@ -17,6 +17,18 @@ const AXIS_Y = 50;
 /** More labels than this crowd a phone; then every other tick is labelled. */
 const MAX_LABELS = 12;
 
+/** A question put in fractions (`\frac{3}{4}`, `3/4`): its line must not answer in decimals. */
+const FRACTION_PROMPT = /\\d?frac|\d\s*\/\s*\d/;
+
+/** A point on a fraction line for a screen reader: `3/4`, in the line's own jumps. */
+const asJumps = (value: number, jump: number): string => {
+  const whole = Math.floor(value + 1e-9);
+  const top = Math.round((value - whole) / jump);
+  const bottom = Math.round(1 / jump);
+  if (!top || Math.abs(bottom * jump - 1) > 1e-6) return formatProblemNumber(value);
+  return whole ? `${whole} and ${top}/${bottom}` : `${top}/${bottom}`;
+};
+
 /**
  * A number line to place a point on: tap or drag, then the arrow keys to nudge. The point snaps to
  * `snap` (the tick spacing when absent), and its value is the answer.
@@ -27,6 +39,10 @@ export const NumberLineAnswer = ({ problem, value, isLocked, onChange }: INumber
   const svg = useRef<SVGSVGElement>(null);
   const isDragging = useRef(false);
   const placed = value === '' ? null : Number(value);
+  // On a fraction line only the whole numbers are named: 0.1666666667 is not how a sixth reads,
+  // and naming every tick as a fraction would answer the question.
+  const isFractionLine = FRACTION_PROMPT.test(problem.prompt);
+  const nameOf = (n: number) => (isFractionLine ? asJumps(n, snap) : formatProblemNumber(n));
 
   const xOf = (n: number) => MARGIN + ((n - from) / (to - from)) * (WIDTH - 2 * MARGIN);
   const clampSnap = (n: number) => {
@@ -73,7 +89,7 @@ export const NumberLineAnswer = ({ problem, value, isLocked, onChange }: INumber
         aria-valuemin={from}
         aria-valuemax={to}
         aria-valuenow={placed ?? from}
-        aria-valuetext={placed === null ? 'No point placed yet' : formatProblemNumber(placed)}
+        aria-valuetext={placed === null ? 'No point placed yet' : nameOf(placed)}
         onPointerDown={(event) => {
           isDragging.current = true;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -100,7 +116,7 @@ export const NumberLineAnswer = ({ problem, value, isLocked, onChange }: INumber
               stroke="currentColor"
               strokeWidth={2}
             />
-            {index % labelEvery === 0 ? (
+            {(isFractionLine ? Number.isInteger(tick) : index % labelEvery === 0) ? (
               <text x={xOf(tick)} y={AXIS_Y + 40} textAnchor="middle" fontSize={26} fill="currentColor">
                 {formatProblemNumber(tick)}
               </text>
@@ -110,16 +126,18 @@ export const NumberLineAnswer = ({ problem, value, isLocked, onChange }: INumber
         {placed !== null ? (
           <g className="text-primary">
             <circle cx={xOf(placed)} cy={AXIS_Y} r={16} fill="currentColor" />
-            <text
-              x={xOf(placed)}
-              y={AXIS_Y - 24}
-              textAnchor="middle"
-              fontSize={26}
-              fontWeight={700}
-              fill="currentColor"
-            >
-              {formatProblemNumber(placed)}
-            </text>
+            {isFractionLine ? null : (
+              <text
+                x={xOf(placed)}
+                y={AXIS_Y - 24}
+                textAnchor="middle"
+                fontSize={26}
+                fontWeight={700}
+                fill="currentColor"
+              >
+                {formatProblemNumber(placed)}
+              </text>
+            )}
           </g>
         ) : null}
       </svg>

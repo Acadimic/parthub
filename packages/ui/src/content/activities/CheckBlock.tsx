@@ -8,7 +8,7 @@ import {
   XCircleIcon,
 } from '@phosphor-icons/react';
 import type { IRichTextNode } from '@repo/shared/interfaces';
-import { type ReactNode, useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { usePlayerQuestion } from '../player';
 import { useAnswerable } from '../answers';
 import { ProblemText } from '../problem/ProblemCard';
@@ -18,6 +18,7 @@ import { AnsweredRunScope } from '../runner/run-context';
 import { SPEECH_RATES } from '../speech/player';
 import { useSpeech } from '../speech/use-speech';
 import { ActivityFrame, type ISpoken, OUTLINE_PILL } from './ActivityFrame';
+import { optionOrder } from './option-order';
 
 export interface ICheckOption {
   isCorrect: boolean;
@@ -94,7 +95,7 @@ interface IOptionRowProps {
 /** An option's fill: right or wrong once answered, chosen in the player, or plain. */
 const optionTone = (isPicked: boolean, isSelected: boolean, isCorrect: boolean): string => {
   if (isPicked) {
-    return isCorrect ? 'border-success bg-success/15 animate-pop-in' : 'border-destructive bg-destructive/10';
+    return isCorrect ? 'border-success bg-success/15 animate-pop-in' : 'border-warning bg-warning/15';
   }
   if (isSelected) return 'border-primary bg-primary/10';
   return 'border-border bg-background hover:bg-accent';
@@ -121,7 +122,7 @@ const OptionRow = ({ option, isPicked, isSelected, isSolved, onPick }: IOptionRo
           <OptionLabel option={option} />
         </span>
         {isShownRight ? <CheckCircleIcon className="h-5 w-5 shrink-0 text-success" weight="fill" /> : null}
-        {isShownWrong ? <XCircleIcon className="h-5 w-5 shrink-0 text-destructive" weight="fill" /> : null}
+        {isShownWrong ? <XCircleIcon className="h-5 w-5 shrink-0 text-warning" weight="fill" /> : null}
       </button>
       {option.spoken ? <OptionSpeaker spoken={option.spoken} /> : null}
     </div>
@@ -239,6 +240,8 @@ interface ICheckBlockProps {
   why: ReactNode | null;
   /** A nudge offered before answering, or `''`. */
   hint: string;
+  /** False when an option refers to its place in the list ("both of the above"). */
+  canShuffle: boolean;
 }
 
 /**
@@ -248,11 +251,16 @@ interface ICheckBlockProps {
  * learner's thinking. Each pick is reported to the lesson's `AnswerReporter`, when there is one.
  * Code inside can be run once a right answer has been found, and stays runnable after "Again".
  */
-export const CheckBlock = ({ node, prompt, options, why, hint }: ICheckBlockProps) => {
+export const CheckBlock = ({ node, prompt, options, why, hint, canShuffle }: ICheckBlockProps) => {
   const [picked, setPicked] = useState<number[]>([]);
   const [isAnswered, setIsAnswered] = useState(false);
   const [isHintOpen, setIsHintOpen] = useState(false);
   const { blockId, report } = useAnswerable(node);
+  // Shown shuffled, answered and recorded by the stored index.
+  const order = useMemo(
+    () => (canShuffle ? optionOrder(options.length, blockId) : options.map((_option, index) => index)),
+    [canShuffle, options.length, blockId],
+  );
   const shownAt = useRef(Date.now());
   // Counted across "Again" and kept once opened: a learner who has seen the answer or the hint is
   // not on a fresh first try.
@@ -317,16 +325,19 @@ export const CheckBlock = ({ node, prompt, options, why, hint }: ICheckBlockProp
           </p>
         ) : null}
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {options.map((option, index) => (
-            <OptionRow
-              key={index}
-              option={option}
-              isPicked={picked.includes(index) || (isRevealed && option.isCorrect)}
-              isSelected={selected === index}
-              isSolved={!!isSolved || isRevealed}
-              onPick={() => choose(index)}
-            />
-          ))}
+          {order.map((index) => {
+            const option = options[index];
+            return option ? (
+              <OptionRow
+                key={index}
+                option={option}
+                isPicked={picked.includes(index) || (isRevealed && option.isCorrect)}
+                isSelected={selected === index}
+                isSolved={!!isSolved || isRevealed}
+                onPick={() => choose(index)}
+              />
+            ) : null;
+          })}
         </div>
         {/* In the player the feedback sheet says all this; here it sits under the options. */}
         {isPlayed ? null : (

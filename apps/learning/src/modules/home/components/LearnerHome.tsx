@@ -1,5 +1,6 @@
 import { Button, Link } from '@repo/ui/app';
-import { useLoadOnce } from '@repo/ui/hooks';
+import { Skeleton } from '@repo/ui/core';
+import { useLoadOnce, useRequest } from '@repo/ui/hooks';
 import { cn } from '@repo/ui/lib';
 import { Container } from '@components/others';
 import { SectionHeading } from '@components/app/sections';
@@ -53,11 +54,14 @@ const ContinueCard = ({ started }: { started: IStarted }) => {
         <span className="text-xs font-bold uppercase tracking-caps opacity-80">Continue</span>
         <h2 className="text-2xl font-bold md:text-3xl">{started.course.name}</h2>
         <div className="flex items-center gap-3">
-          <span className="h-2 w-40 bg-primary-foreground/25">
-            <span className="block h-2 bg-primary-foreground" style={{ width: `${percent}%` }} />
-          </span>
+          {/* A course whose size is not recorded still says how much is done, with no bar to fill. */}
+          {started.total ? (
+            <span className="h-2 w-40 bg-primary-foreground/25">
+              <span className="block h-2 bg-primary-foreground" style={{ width: `${percent}%` }} />
+            </span>
+          ) : null}
           <span className="text-sm opacity-90">
-            {started.done} of {started.total} done
+            {started.total ? `${started.done} of ${started.total} done` : `${started.done} done`}
           </span>
         </div>
       </div>
@@ -68,6 +72,19 @@ const ContinueCard = ({ started }: { started: IStarted }) => {
       >
         Continue
       </Button>
+    </div>
+  );
+};
+
+/** The top card: a placeholder while loading, then Continue, or a first course to pick. */
+const WayBackIn = ({ isSettled, started }: { isSettled: boolean; started: IStarted | null }) => {
+  if (!isSettled) return <Skeleton height={144} className="w-full" />;
+  if (started) return <ContinueCard started={started} />;
+  return (
+    <div className="flex flex-col items-start gap-4 border border-border bg-card p-6">
+      <h2 className="text-xl font-bold text-foreground">Pick your first course</h2>
+      <p className="text-sm text-muted-foreground">Short lessons where you learn by doing, one step at a time.</p>
+      <Link href="/courses">Browse courses</Link>
     </div>
   );
 };
@@ -130,7 +147,12 @@ export const LearnerHome = () => {
   const summary = useAttemptStore((state) => state.summary);
   useLoadOnce(useAttemptStore, 'summary', (state) => state.loadSummary);
   const started = useStartedCourses();
-  useLoadOnce(useCourseStore, 'courses', (state) => state.loadCourses);
+  const courses = useLoadOnce(useCourseStore, 'courses', (state) => state.loadCourses);
+  const completed = useRequest(useCourseStore, 'completedModules');
+  // Until both answers are in, nobody can say whether this learner has started a course.
+  const isSettled =
+    (courses.isLoaded || courses.isFailed) &&
+    (!!selectedUser?.isLoadedCompletedModules || completed.isLoaded || completed.isFailed);
 
   useEffect(() => {
     if (selectedUser && !selectedUser.isLoadedCompletedModules) loadCompletedModules();
@@ -152,17 +174,7 @@ export const LearnerHome = () => {
             {/* The server's streak counts answers too, in the learner's timezone; until it arrives, the local one. */}
             <StreakPill days={summary?.streak ?? getCurrentStreak(days)} />
           </div>
-          {started[0] ? (
-            <ContinueCard started={started[0]} />
-          ) : (
-            <div className="flex flex-col items-start gap-4 border border-border bg-card p-6">
-              <h2 className="text-xl font-bold text-foreground">Pick your first course</h2>
-              <p className="text-sm text-muted-foreground">
-                Short lessons where you learn by doing, one step at a time.
-              </p>
-              <Link href="/courses">Browse courses</Link>
-            </div>
-          )}
+          <WayBackIn isSettled={isSettled} started={started[0] ?? null} />
         </div>
         <TodayCards summary={summary} />
         {started.length > 1 ? (

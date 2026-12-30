@@ -92,11 +92,14 @@ export const PlayerFinish = ({ courseId, material, startedAt, nextName, onNext, 
           <span className="text-xs text-muted-foreground">day streak</span>
         </div>
       </div>
-      <p className="text-sm text-muted-foreground">
-        {lessonsToday >= goal
-          ? `Daily goal met: ${lessonsToday} ${lessonsToday === 1 ? 'lesson' : 'lessons'} today (goal ${goal}).`
-          : `${lessonsToday} of ${goal} ${goal === 1 ? 'lesson' : 'lessons'} today.`}
-      </p>
+      {/* A lesson played again does not count twice, so there may be nothing new to say. */}
+      {lessonsToday ? (
+        <p className="text-sm text-muted-foreground">
+          {lessonsToday >= goal
+            ? `Daily goal met: ${lessonsToday} ${lessonsToday === 1 ? 'lesson' : 'lessons'} today (goal ${goal}).`
+            : `${lessonsToday} of ${goal} ${goal === 1 ? 'lesson' : 'lessons'} today.`}
+        </p>
+      ) : null}
       {lessonMastery.length ? (
         <div className="flex w-full flex-wrap justify-center gap-2">
           {lessonMastery.map((entry) => (
