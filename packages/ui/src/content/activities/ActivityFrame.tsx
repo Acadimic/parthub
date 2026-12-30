@@ -17,10 +17,22 @@ interface IActivityFrameProps {
   /** Controls at the right of the header, such as "Show answer". */
   actions?: ReactNode;
   className?: string;
+  /** In the lesson player the question is the screen: no card, no header, its controls underneath. */
+  isBare?: boolean;
 }
 
+const BareFrame = ({ title, children, actions, className }: Omit<IActivityFrameProps, 'icon' | 'isBare'>) => (
+  <section className={cn('my-6 [&>*:first-child]:mt-0', className)} aria-label={title}>
+    {children}
+    {actions ? <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">{actions}</div> : null}
+  </section>
+);
+
 /** The card every interactive block sits in, so they read as one family beside the listening block. */
-export const ActivityFrame = ({ icon: IconComponent, title, children, actions, className }: IActivityFrameProps) => (
+export const ActivityFrame = ({ isBare, ...props }: IActivityFrameProps) =>
+  isBare ? <BareFrame {...props} /> : <CardFrame {...props} />;
+
+const CardFrame = ({ icon: IconComponent, title, children, actions, className }: IActivityFrameProps) => (
   <section className={cn('my-5 border border-border bg-card text-card-foreground', className)} aria-label={title}>
     {/* A fixed height, so a button appearing in the header after a tap never changes it. */}
     <header className="flex min-h-12 flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">

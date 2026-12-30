@@ -99,17 +99,35 @@ interface IAnswerFieldProps {
   problem: IProblem;
   value: string;
   isLocked: boolean;
+  isLarge: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
 }
 
 /** Where the learner answers: a point on a line, or a box to type in (or speak into). */
-const AnswerField = ({ problem, value, isLocked, onChange, onSubmit }: IAnswerFieldProps) =>
-  problem.kind === 'numberline' ? (
-    <NumberLineAnswer problem={problem} value={value} isLocked={isLocked} onChange={onChange} />
-  ) : (
-    <InputAnswer unit={problem.unit ?? ''} value={value} isLocked={isLocked} onChange={onChange} onSubmit={onSubmit} />
-  );
+const AnswerField = ({ problem, value, isLocked, isLarge, onChange, onSubmit }: IAnswerFieldProps) => (
+  <div className={isLarge ? 'mt-5' : 'mt-3'}>
+    {problem.kind === 'numberline' ? (
+      <NumberLineAnswer problem={problem} value={value} isLocked={isLocked} onChange={onChange} />
+    ) : (
+      <InputAnswer
+        unit={problem.unit ?? ''}
+        value={value}
+        isLocked={isLocked}
+        isLarge={isLarge}
+        onChange={onChange}
+        onSubmit={onSubmit}
+      />
+    )}
+  </div>
+);
+
+/** The question itself: the biggest text on the screen in the player, body text in reading. */
+const ProblemPrompt = ({ text, isLarge }: { text: string; isLarge: boolean }) => (
+  <p className={isLarge ? 'text-xl font-semibold leading-8' : 'text-base'}>
+    <ProblemText text={text} />
+  </p>
+);
 
 interface IProblemActionsProps {
   isHintShown: boolean;
@@ -253,6 +271,7 @@ const ProblemPlay = ({ node, problem }: IProblemPlayProps) => {
 
   return (
     <ActivityFrame
+      isBare={isPlayed}
       icon={MathOperationsIcon}
       title="Problem"
       actions={
@@ -268,23 +287,20 @@ const ProblemPlay = ({ node, problem }: IProblemPlayProps) => {
         />
       }
     >
-      <p className="text-base">
-        <ProblemText text={fillProblemText(problem.prompt, values)} />
-      </p>
+      <ProblemPrompt text={fillProblemText(problem.prompt, values)} isLarge={isPlayed} />
       {problem.hint && isHintOpen && !isDone ? (
         <p className="mt-2 border-l-2 border-warning bg-warning/10 px-3 py-2 text-sm animate-fade-in">
           <ProblemText text={fillProblemText(problem.hint, values)} />
         </p>
       ) : null}
-      <div className="mt-3">
-        <AnswerField
-          problem={problem}
-          value={response}
-          isLocked={isDone}
-          onChange={change}
-          onSubmit={() => !isPlayed && check()}
-        />
-      </div>
+      <AnswerField
+        problem={problem}
+        value={response}
+        isLocked={isDone}
+        isLarge={isPlayed}
+        onChange={change}
+        onSubmit={() => !isPlayed && check()}
+      />
       {!isDone && !isPlayed ? (
         <button
           type="button"

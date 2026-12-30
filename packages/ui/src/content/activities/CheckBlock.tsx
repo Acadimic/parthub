@@ -88,6 +88,8 @@ interface IOptionRowProps {
   /** Chosen in the lesson player, and not yet checked. */
   isSelected: boolean;
   isSolved: boolean;
+  /** In the lesson player: a taller row and bigger text, easy to hit with a thumb. */
+  isLarge: boolean;
   onPick: () => void;
 }
 
@@ -101,7 +103,7 @@ const optionTone = (isPicked: boolean, isSelected: boolean, isCorrect: boolean):
   return 'border-border bg-background hover:bg-accent';
 };
 
-const OptionRow = ({ option, isPicked, isSelected, isSolved, onPick }: IOptionRowProps) => {
+const OptionRow = ({ option, isPicked, isSelected, isSolved, isLarge, onPick }: IOptionRowProps) => {
   const isShownRight = isPicked && option.isCorrect;
   const isShownWrong = isPicked && !option.isCorrect;
   return (
@@ -111,7 +113,8 @@ const OptionRow = ({ option, isPicked, isSelected, isSolved, onPick }: IOptionRo
         onClick={onPick}
         aria-pressed={isPicked || isSelected}
         className={cn(
-          'flex min-h-11 min-w-0 flex-1 items-center gap-2 border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_p]:my-0',
+          'flex min-w-0 flex-1 items-center gap-2 border py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_p]:my-0',
+          isLarge ? 'min-h-14 px-4 text-base' : 'min-h-11 px-3 text-sm',
           optionTone(isPicked, isSelected, option.isCorrect),
           isSolved && !isPicked && 'opacity-60',
           // In print the right answers are marked, since nobody can tap a page.
@@ -231,6 +234,54 @@ const useCheckInPlayer = ({ options, why, picked, isSolved, pick, onRevealed }: 
   return { isPlayed, selected, isRevealed, choose };
 };
 
+/** The question itself: the biggest text on the screen in the player, body text in reading. */
+const CheckPrompt = ({ isLarge, children }: { isLarge: boolean; children: ReactNode }) => (
+  <div className={cn('[&>*:first-child]:mt-0 [&>*:last-child]:mb-0', isLarge && 'text-xl font-semibold leading-8')}>
+    {children}
+  </div>
+);
+
+interface IOptionListProps {
+  options: ICheckOption[];
+  /** Stored indexes in the order shown. */
+  order: number[];
+  picked: number[];
+  selected: number | null;
+  isRevealed: boolean;
+  isSolved: boolean;
+  isLarge: boolean;
+  onChoose: (index: number) => void;
+}
+
+/** The options in their shown order: one column of big rows in the player, two columns in reading. */
+const OptionList = ({
+  options,
+  order,
+  picked,
+  selected,
+  isRevealed,
+  isSolved,
+  isLarge,
+  onChoose,
+}: IOptionListProps) => (
+  <div className={cn('grid', isLarge ? 'mt-5 gap-3' : 'mt-3 gap-2 sm:grid-cols-2')}>
+    {order.map((index) => {
+      const option = options[index];
+      return option ? (
+        <OptionRow
+          key={index}
+          option={option}
+          isPicked={picked.includes(index) || (isRevealed && option.isCorrect)}
+          isSelected={selected === index}
+          isSolved={isSolved || isRevealed}
+          isLarge={isLarge}
+          onPick={() => onChoose(index)}
+        />
+      ) : null;
+    })}
+  </div>
+);
+
 interface ICheckBlockProps {
   /** The stored node, which is what identifies the question when an answer is recorded. */
   node: IRichTextNode;
@@ -303,6 +354,7 @@ export const CheckBlock = ({ node, prompt, options, why, hint, canShuffle }: ICh
   return (
     <AnsweredRunScope isAnswered={isAnswered}>
       <ActivityFrame
+        isBare={isPlayed}
         icon={QuestionIcon}
         title="Quick check"
         actions={
@@ -318,27 +370,22 @@ export const CheckBlock = ({ node, prompt, options, why, hint, canShuffle }: ICh
           />
         }
       >
-        <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">{prompt}</div>
+        <CheckPrompt isLarge={isPlayed}>{prompt}</CheckPrompt>
         {hint && isHintOpen && !isSolved ? (
           <p className="mt-2 border-l-2 border-warning bg-warning/10 px-3 py-2 text-sm animate-fade-in">
             <ProblemText text={hint} />
           </p>
         ) : null}
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {order.map((index) => {
-            const option = options[index];
-            return option ? (
-              <OptionRow
-                key={index}
-                option={option}
-                isPicked={picked.includes(index) || (isRevealed && option.isCorrect)}
-                isSelected={selected === index}
-                isSolved={!!isSolved || isRevealed}
-                onPick={() => choose(index)}
-              />
-            ) : null;
-          })}
-        </div>
+        <OptionList
+          options={options}
+          order={order}
+          picked={picked}
+          selected={selected}
+          isRevealed={isRevealed}
+          isSolved={!!isSolved}
+          isLarge={isPlayed}
+          onChoose={choose}
+        />
         {/* In the player the feedback sheet says all this; here it sits under the options. */}
         {isPlayed ? null : (
           <InlineFeedback

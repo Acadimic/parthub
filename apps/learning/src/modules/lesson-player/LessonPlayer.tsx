@@ -29,6 +29,16 @@ const TRIES_BEFORE_SHOW = 2;
 
 const noop = () => undefined;
 
+/** A first page that is only the lesson's own title and a line about it: the player starts after it. */
+const isTitleOnly = (page: ILessonPage | undefined): boolean => {
+  if (page?.kind !== 'section') return false;
+  const nodes = page.content.doc.content ?? [];
+  const isTitleText = nodes.every(
+    (node) => node.type === 'paragraph' || (node.type === 'heading' && Number(node.attrs?.level ?? 1) === 1),
+  );
+  return isTitleText && nodes.filter((node) => node.type === 'paragraph').length <= 1;
+};
+
 /**
  * A lesson played one screen at a time, full screen (BRILLIANT_COURSES.md §4b): each topic is a
  * screen, its questions wait for the big Check, a sheet says what the check found, and Continue
@@ -42,6 +52,28 @@ const AttachmentScreen = ({ page }: { page: ILessonPage }) =>
       <AttachmentContent attachment={page.attachment} isFullScreen={false} onFullScreenChange={noop} />
     </div>
   ) : null;
+
+/**
+ * Where the player starts. A lesson opens on its first question, not on its title, so a title-only
+ * first page is passed over (and counted as seen); the reader keeps it.
+ */
+const useFirstScreen = (
+  materialId: string,
+  pages: ILessonPage[],
+  pageIndex: number,
+  goToPage: (index: number) => void,
+) => {
+  const firstScreen = pages.length > 1 && isTitleOnly(pages[0]) ? 1 : 0;
+  const isBeforeFirst = pageIndex < firstScreen;
+  useEffect(() => {
+    if (!isBeforeFirst) return;
+    const title = pages[0];
+    if (title) useCourseStore.getState().markLessonPageViewed(materialId, title.key);
+    goToPage(firstScreen);
+  }, [isBeforeFirst, materialId]);
+  // Nothing is shown for the moment the title page is being passed over.
+  return { firstScreen, screen: isBeforeFirst ? undefined : pages[pageIndex] };
+};
 
 export const LessonPlayer = ({ material }: IProps) => {
   const { pages, page, pageIndex, isLastPage, goToPage, nextItem } = useLessonReader(material);
@@ -58,6 +90,8 @@ export const LessonPlayer = ({ material }: IProps) => {
 
   const scroller = useRef<HTMLDivElement>(null);
   const scrollerHeight = useRef(0);
+
+  const { firstScreen, screen } = useFirstScreen(material._id, pages, pageIndex, goToPage);
 
   const screenKey = `${material._id}:${page?.key ?? 'none'}`;
   const current = list.find((entry) => !solved.includes(entry.id));
@@ -180,7 +214,7 @@ export const LessonPlayer = ({ material }: IProps) => {
   const replay = () => {
     setIsFinished(false);
     setStartedAt(Date.now());
-    goToPage(0);
+    goToPage(firstScreen);
   };
 
   if (typeof document === 'undefined') return null;
@@ -202,7 +236,7 @@ export const LessonPlayer = ({ material }: IProps) => {
       <PlayerActions
         hasQuestion={!!current}
         isReady={!!current?.question.isReady}
-        canGoBack={pageIndex > 0}
+        canGoBack={pageIndex > firstScreen}
         onBack={() => goToScreen(pageIndex - 1)}
         onCheck={check}
         onNext={nextScreen}
@@ -223,18 +257,23 @@ export const LessonPlayer = ({ material }: IProps) => {
         onReadAll={() => setLessonViewMode(LessonViewMode.FULL)}
       />
     );
-  } else if (page?.kind === 'section') {
+  } else if (screen?.kind === 'section') {
+    // Centred when it fits, scrolling from the top when it does not. The topic's name steps back
+    // to a label, so the question is the biggest thing on the screen.
     body = (
-      <div className="mx-auto w-full max-w-[640px] px-5 pb-10 pt-4">
+      <div className="mx-auto my-auto w-full max-w-[640px] px-5 py-6">
         <PlayerScope registry={registry}>
           <CodeRunScope>
-            <RichTextView value={page.content} className="text-base leading-8" />
+            <RichTextView
+              value={screen.content}
+              className="text-lg leading-8 [&_h2]:mt-0 [&_h2]:text-sm [&_h2]:font-semibold [&_h2]:text-muted-foreground"
+            />
           </CodeRunScope>
         </PlayerScope>
       </div>
     );
-  } else if (page) {
-    body = <AttachmentScreen page={page} />;
+  } else if (screen) {
+    body = <AttachmentScreen page={screen} />;
   }
 
   return createPortal(
@@ -247,12 +286,12 @@ export const LessonPlayer = ({ material }: IProps) => {
       aria-label={material.name}
     >
       <PlayerTopBar
-        total={pages.length}
-        current={isFinished ? pages.length : pageIndex + 1}
+        total={pages.length - firstScreen}
+        current={isFinished ? pages.length - firstScreen : Math.max(pageIndex - firstScreen, 0) + 1}
         lines={lines}
         speechKey={screenKey}
-        reached={reached}
-        onGoTo={goToScreen}
+        reached={Math.max(reached - firstScreen, 0)}
+        onGoTo={(index) => goToScreen(index + firstScreen)}
         onClose={close}
       />
       {/* Keyed by screen, so each one opens at its top with its own question state. */}

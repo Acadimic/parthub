@@ -5,6 +5,7 @@ import { useDailyGoal } from '@hooks/daily-goal.hook';
 import { MASTERY_LABELS, XP_RULES, listAnswerableBlocks, skillLabel, xpOf } from '@repo/shared/utils';
 import { type IMaterial, useAttemptStore } from '@stores';
 import { useMemo } from 'react';
+import { Confetti } from './Confetti';
 
 interface IProps {
   courseId: string;
@@ -64,6 +65,7 @@ export const PlayerFinish = ({ courseId, material, startedAt, nextName, onNext, 
 
   return (
     <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col items-center gap-6 px-6 pb-6 pt-12 text-center">
+      <Confetti />
       <span className="flex h-28 w-28 items-center justify-center rounded-full bg-primary/10 text-primary animate-in zoom-in-75 duration-300 motion-reduce:animate-none">
         <StarIcon weight="fill" className="h-16 w-16" />
       </span>
