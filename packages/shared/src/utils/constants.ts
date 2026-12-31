@@ -80,6 +80,7 @@ export const STANDARD_GROUP_ORDER: IDynamicObject = {
   [StandardGroup.LEARNING_TRACKS]: 1700,
   [StandardGroup.LANGUAGES]: 1800,
   [StandardGroup.PROGRAMMING]: 1900,
+  [StandardGroup.DATA_SCIENCE]: 1950,
 };
 
 export const AccountSettingsRoutes: Record<AccountSettingsType, string> = {

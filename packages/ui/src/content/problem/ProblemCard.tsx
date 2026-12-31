@@ -11,6 +11,7 @@ import {
   evaluateProblemExpression,
   fillProblemText,
   firstProblemValues,
+  exploreStopNear,
   formatProblemNumber,
   gradeProblem,
   type IProblemGrade,
@@ -23,6 +24,7 @@ import { ActivityFrame, OUTLINE_PILL, PRIMARY_PILL } from '../activities/Activit
 import { useAnswerable } from '../answers';
 import { MathRender } from '../MathRender';
 import { usePlayerQuestion } from '../player';
+import { ExploreAnswer } from './ExploreAnswer';
 import { InputAnswer } from './InputAnswer';
 import { NumberLineAnswer } from './NumberLineAnswer';
 
@@ -104,21 +106,29 @@ interface IAnswerFieldProps {
   onSubmit: () => void;
 }
 
-/** Where the learner answers: a point on a line, or a box to type in (or speak into). */
-const AnswerField = ({ problem, value, isLocked, isLarge, onChange, onSubmit }: IAnswerFieldProps) => (
-  <div className={isLarge ? 'mt-5' : 'mt-3'}>
-    {problem.kind === 'numberline' ? (
-      <NumberLineAnswer problem={problem} value={value} isLocked={isLocked} onChange={onChange} />
-    ) : (
-      <InputAnswer
-        unit={problem.unit ?? ''}
-        value={value}
-        isLocked={isLocked}
-        isLarge={isLarge}
-        onChange={onChange}
-        onSubmit={onSubmit}
-      />
-    )}
+const AnswerControl = ({ problem, value, isLocked, isLarge, onChange, onSubmit }: IAnswerFieldProps) => {
+  if (problem.kind === 'numberline') {
+    return <NumberLineAnswer problem={problem} value={value} isLocked={isLocked} onChange={onChange} />;
+  }
+  if (problem.kind === 'explore') {
+    return <ExploreAnswer problem={problem} value={value} isLocked={isLocked} onChange={onChange} />;
+  }
+  return (
+    <InputAnswer
+      unit={problem.unit ?? ''}
+      value={value}
+      isLocked={isLocked}
+      isLarge={isLarge}
+      onChange={onChange}
+      onSubmit={onSubmit}
+    />
+  );
+};
+
+/** Where the learner answers: a point on a line, sliders under a chart, or a box to type in (or speak into). */
+const AnswerField = (props: IAnswerFieldProps) => (
+  <div className={props.isLarge ? 'mt-5' : 'mt-3'}>
+    <AnswerControl {...props} />
   </div>
 );
 
@@ -234,7 +244,11 @@ const ProblemPlay = ({ node, problem }: IProblemPlayProps) => {
   const showAnswer = () => {
     const { expected } = gradeProblem(problem, values, '');
     const target = evaluateProblemExpression(problem.answer, values);
-    setResponse(problem.kind === 'numberline' && target !== null ? formatProblemNumber(target) : expected);
+    const stop =
+      problem.kind === 'explore' && target !== null
+        ? exploreStopNear(problem.sliders[0], target, problem.tolerance ?? 0)
+        : null;
+    setResponse(problem.kind !== 'input' && target !== null ? formatProblemNumber(stop ?? target) : expected);
     setIsAnswerShown(true);
   };
 

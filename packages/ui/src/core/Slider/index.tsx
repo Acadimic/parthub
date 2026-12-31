@@ -12,11 +12,22 @@ interface ISliderProps {
   label: React.ReactNode;
   /** How the current value is written beside the label. */
   formatValue?: (value: number) => string;
+  isDisabled?: boolean;
   className?: string;
 }
 
 /** A single-thumb slider with a label and its live value, keyboard-operable through Radix. */
-export const Slider = ({ value, onChange, min, max, step, label, formatValue, className }: ISliderProps) => {
+export const Slider = ({
+  value,
+  onChange,
+  min,
+  max,
+  step,
+  label,
+  formatValue,
+  isDisabled,
+  className,
+}: ISliderProps) => {
   const labelId = useId();
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -31,6 +42,7 @@ export const Slider = ({ value, onChange, min, max, step, label, formatValue, cl
         min={min}
         max={max}
         step={step}
+        disabled={isDisabled}
         onValueChange={([next]) => onChange(next)}
         aria-labelledby={labelId}
       />

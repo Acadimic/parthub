@@ -6,7 +6,7 @@
  * renderer applies the defaults.
  */
 
-export type ProblemKind = 'input' | 'numberline';
+export type ProblemKind = 'input' | 'numberline' | 'explore';
 
 /** A whole-number range a parameter is drawn from, so "New numbers" gives a fresh problem. */
 export type ProblemParamRange = [number, number];
@@ -58,4 +58,50 @@ export interface IProblemNumberLine extends IProblemBase {
   tolerance?: number;
 }
 
-export type IProblem = IProblemInput | IProblemNumberLine;
+/** The charts an `explore` problem can show; each names its own settings (`EXPLORE_SETTINGS`). */
+export type ExploreChart =
+  | 'outlier'
+  | 'normal'
+  | 'binomial'
+  | 'bayes'
+  | 'sampling'
+  | 'threshold'
+  | 'flips'
+  | 'means'
+  | 'intervals'
+  | 'likelihood'
+  | 'posterior'
+  | 'fit'
+  | 'point'
+  | 'shuffle'
+  | 'complexity';
+
+/** One slider under the chart: it moves the chart setting called `name`. */
+export interface IExploreSlider {
+  name: string;
+  label: string;
+  from: number;
+  to: number;
+  step: number;
+  /** Where the thumb starts; never already a right answer. */
+  start: number;
+}
+
+/**
+ * A chart the learner changes by dragging: the question is answered by where the first slider is
+ * left, so `answer` is that slider's right value and `tolerance` widens it into a range.
+ */
+export interface IProblemExplore extends IProblemBase {
+  kind: 'explore';
+  chart: ExploreChart;
+  /** One or two sliders; only the first is marked, a second is there to explore with. */
+  sliders: IExploreSlider[];
+  /** Chart settings that stay put; any setting left out takes the chart's default. */
+  fixed?: Record<string, number>;
+  /** The values the chart is drawn over, for a chart that needs them (see `EXPLORE_DATA`). */
+  data?: number[];
+  answer: string;
+  tolerance?: number;
+}
+
+export type IProblem = IProblemInput | IProblemNumberLine | IProblemExplore;

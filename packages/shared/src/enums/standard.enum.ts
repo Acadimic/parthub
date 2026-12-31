@@ -16,4 +16,6 @@ export enum StandardGroup {
   LANGUAGES = 'languages',
   /** Coding: one standard (Programming), its languages (Python, ...) are the subjects. */
   PROGRAMMING = 'programming',
+  /** Data and AI: one standard (Data Science & AI), its fields (Statistics, ...) are the subjects. */
+  DATA_SCIENCE = 'data science',
 }

@@ -70,7 +70,7 @@ exported to Markdown and imported from Markdown — all four, or it would be los
 | `heading`                                                     | levels **1–3 only**; deeper headings are not admitted                                                                                |
 | `bulletList`, `orderedList`, `listItem`                       | list items hold paragraphs                                                                                                           |
 | `blockquote`                                                  |                                                                                                                                      |
-| `codeBlock`                                                   | fenced, with its language (```python, ```text for output); contents are literal; the reader colours it                               |
+| `codeBlock`                                                   | fenced, with its language (`python, `text for output); contents are literal; the reader colours it                                   |
 | `horizontalRule`                                              |                                                                                                                                      |
 | `hardBreak`                                                   | Shift+Enter                                                                                                                          |
 | `table`, `tableRow`, `tableHeader`, `tableCell`               | `bordered` flag on the table; cells hold **inline content only** (no blocks in cells); optional header row                           |
@@ -83,7 +83,7 @@ exported to Markdown and imported from Markdown — all four, or it would be los
 | `soundboard`                                                  | Sound board: wraps one table; each cell with a pronounced run is a tile that speaks when tapped. §3f                                 |
 | `flashcards` (`flashcard`, `flashcardFront`, `flashcardBack`) | Flashcards: front (usually pronounced) and back, turned with a tap. §3f                                                              |
 | `sayIt`                                                       | Say it: paragraphs, each with Listen, Record and My voice (recorded on the device only). §3f                                         |
-| `problem`                                                     | a question answered by doing: `attrs.spec` is its JSON (`IProblem`); typed answer, number line. §3g                                 |
+| `problem`                                                     | a question answered by doing: `attrs.spec` is its JSON (`IProblem`); typed answer, number line, chart with sliders. §3g              |
 
 ### Inline
 
@@ -227,7 +227,7 @@ scored or stored.
   ```
 
   A check may name its skill and a hint on the opening line, and a wrong option may say what
-  picking it shows after ` :: ` (2026-12-28, `LEARN_BY_DOING.md` §3a):
+  picking it shows after `::` (2026-12-28, `LEARN_BY_DOING.md` §3a):
 
   ```
   ::: check skill=fractions.compare hint="Which pieces are bigger?"
@@ -275,7 +275,8 @@ blocks and end with a `::: concept title="Key points"` that lists the key items 
 
 A `problem` block is one question a reader answers by doing: `spec` is its JSON (`IProblem` in
 `@repo/shared/interfaces`), stored as one string because a node attribute must be a primitive. Kinds: `input` (type a number or words;
-a microphone where the browser can listen) and `numberline` (place a point). `params` give
+a microphone where the browser can listen), `numberline` (place a point) and `explore` (a chart
+that redraws as a slider moves; see below). `params` give
 whole-number ranges, `{a}` in the text is the drawn value and `answer` is arithmetic over them,
 so **New numbers** gives a fresh problem; `hint`, `why` and per-answer `mistakes` give feedback.
 `parseProblem` checks a spec and `gradeProblem` marks a response — the reader and the server call
@@ -287,7 +288,27 @@ JSON to edit (`extensions/ProblemNodeView.tsx`).
   "answer": "a*b", "skill": "multiply.tables", "mistakes": [{ "answer": "a+b", "why": "You added." }] }
 ```
 
-**Recorded answers.** A check and a problem are *answerable*: `listAnswerableBlocks` gives each an
+**Explore.** `chart` names one of `EXPLORE_CHARTS`; each chart has named settings
+(`EXPLORE_SETTINGS` in `utils/problem/explore.util.ts`), and a setting is moved by one of the one or
+two `sliders`, pinned in `fixed`, or left at its default. The first slider is the marked one:
+`answer` is its right value and `tolerance` the range either side, so it is graded by the same
+`gradeProblem` as a typed answer, on the server too. The picture (`ExploreChart.tsx`) and the numbers
+under it (`exploreReadouts`) come from the same shared functions. To add a chart: its settings and
+readouts in `explore.util.ts`, its name in `ExploreChart`, its drawing in `ExploreChart.tsx`.
+A slider named `draws` (`EXPLORE_DRAWS`) is shown as a "draw more" button and "Start again": the
+charts `flips`, `means`, `intervals` and `shuffle` (`ExploreDrawCharts.tsx`) build up a random run that depends
+only on its `seed`, so the count drawn can be graded like any other setting.
+`EXPLORE_DATA` says which charts read `data` and in what form. A chart may also let the learner drag
+on the picture (`point`): it reports the new settings through `onMove`, and `ExploreAnswer` snaps
+them to the sliders' stops, so the sliders stay the keyboard route to the same answer.
+
+```problem
+{ "kind": "explore", "chart": "threshold", "prompt": "Move the cut-off until recall is at least 90%.",
+  "sliders": [{ "name": "t", "label": "Cut-off score", "from": 0.2, "to": 0.9, "step": 0.05, "start": 0.7 }],
+  "answer": "0.35", "tolerance": 0.15, "skill": "classifier.recall" }
+```
+
+**Recorded answers.** A check and a problem are _answerable_: `listAnswerableBlocks` gives each an
 id hashed from its question, so an edit elsewhere in the lesson keeps its records. Inside an
 `AnswerReporter` (`content/answers.tsx`; the learning app wraps every lesson in one) each try is
 reported; the server's `attempt` module grades it again and keeps it, and mastery per skill is
@@ -397,25 +418,25 @@ The write path for everything that does not come from the editor: AI replies, im
 Deliberately narrow — it accepts what the editor can store and turns unknown lines into
 paragraphs, so no input is dropped.
 
-| Markdown                                                                         | Becomes                                                              |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `#`, `##`, `###`                                                                 | heading 1–3                                                          |
-| blank-line separated text                                                        | paragraphs                                                           |
-| `- `, `* `, `+ `                                                                 | bullet list                                                          |
-| `1. `, `1) `                                                                     | ordered list                                                         |
-| `> `; a quoted `- ` or `1. ` list stays a list                                   | blockquote                                                           |
-| ` ``` ` fences                                                                   | code block                                                           |
-| `---`, `***`, `___`                                                              | horizontal rule                                                      |
-| GFM pipe table (header row, separator, body rows); `<br>` in a cell              | table, bordered, header row; `<br>` is a hard break                  |
-| `$$…$$` on one line, or a `$$` … `$$` block over several lines; `\[…\]` likewise | display equation                                                     |
-| `$…$`, `\(…\)`, `$$…$$` inside a line                                            | inline equation                                                      |
-| `**bold**`, `_italic_` or `*italic*`, `***both***`, `~~strike~~`, `` `code` ``   | marks                                                                |
-| `[text](https://…)`                                                              | link mark                                                            |
-| `\$`                                                                             | a literal dollar sign                                                |
-| `![alt](src "caption")` alone on a line; `src` is `https:` or `figure:<ref>`     | image                                                                |
-| `[text]{lang=es-ES ipa="ˈola" translit=…}` (a `lang` is required)                | pronunciation mark                                                   |
-| `::: listening lang=… mode=passage\|dialogue [transcript=hidden]` … `:::`        | listening block; anything but paragraphs inside is flattened to text |
-| a ` ```scene3d ` fence holding a scene's JSON                                    | `scene3d` block when `parseScene` accepts it; a code block otherwise |
+| Markdown                                                                         | Becomes                                                                |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `#`, `##`, `###`                                                                 | heading 1–3                                                            |
+| blank-line separated text                                                        | paragraphs                                                             |
+| `- `, `* `, `+ `                                                                 | bullet list                                                            |
+| `1. `, `1) `                                                                     | ordered list                                                           |
+| `> `; a quoted `- ` or `1. ` list stays a list                                   | blockquote                                                             |
+| ` ``` ` fences                                                                   | code block                                                             |
+| `---`, `***`, `___`                                                              | horizontal rule                                                        |
+| GFM pipe table (header row, separator, body rows); `<br>` in a cell              | table, bordered, header row; `<br>` is a hard break                    |
+| `$$…$$` on one line, or a `$$` … `$$` block over several lines; `\[…\]` likewise | display equation                                                       |
+| `$…$`, `\(…\)`, `$$…$$` inside a line                                            | inline equation                                                        |
+| `**bold**`, `_italic_` or `*italic*`, `***both***`, `~~strike~~`, `` `code` ``   | marks                                                                  |
+| `[text](https://…)`                                                              | link mark                                                              |
+| `\$`                                                                             | a literal dollar sign                                                  |
+| `![alt](src "caption")` alone on a line; `src` is `https:` or `figure:<ref>`     | image                                                                  |
+| `[text]{lang=es-ES ipa="ˈola" translit=…}` (a `lang` is required)                | pronunciation mark                                                     |
+| `::: listening lang=… mode=passage\|dialogue [transcript=hidden]` … `:::`        | listening block; anything but paragraphs inside is flattened to text   |
+| a ` ```scene3d ` fence holding a scene's JSON                                    | `scene3d` block when `parseScene` accepts it; a code block otherwise   |
 | a ` ```problem ` fence holding a problem's JSON                                  | `problem` block when `parseProblem` accepts it; a code block otherwise |
 
 Rules worth knowing:

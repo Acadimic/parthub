@@ -1,14 +1,16 @@
 import type { IProblem, IRichTextNode } from '../../interfaces';
 import { compileExpression } from '../graph/expression.util';
+import { EXPLORE_CHARTS, EXPLORE_DATA, EXPLORE_SETTINGS, exploreStopNear } from './explore.util';
 
 /** The rich-text node a problem block is stored in; its `spec` attribute holds the problem's JSON. */
 export const PROBLEM_NODE = 'problem';
 
-export const PROBLEM_KINDS = ['input', 'numberline'] as const;
+export const PROBLEM_KINDS = ['input', 'numberline', 'explore'] as const;
 
 export const PROBLEM_KIND_LABELS: Record<(typeof PROBLEM_KINDS)[number], string> = {
   input: 'Type the answer',
   numberline: 'Number line',
+  explore: 'Chart with sliders',
 };
 
 export const PROBLEM_LIMITS = {
@@ -21,6 +23,10 @@ export const PROBLEM_LIMITS = {
   accept: 12,
   /** A number line with more ticks than this cannot be read on a phone. */
   ticks: 40,
+  sliders: 2,
+  /** Stops on one slider; more and a thumb cannot be set by hand on a phone. */
+  sliderStops: 200,
+  data: 40,
 } as const;
 
 export type ProblemParseResult = { isValid: true; problem: IProblem } | { isValid: false; errors: string[] };
@@ -145,9 +151,159 @@ const checkNumberLine = (errors: string[], raw: Record<string, unknown>) => {
   }
 };
 
+type ExploreSettings = (typeof EXPLORE_SETTINGS)[keyof typeof EXPLORE_SETTINGS];
+
+const isOnStep = (value: number, from: number, step: number): boolean => {
+  const jumps = (value - from) / step;
+  return Math.abs(jumps - Math.round(jumps)) < 1e-9;
+};
+
+interface ISliderRange {
+  from: number;
+  to: number;
+  step: number;
+  start: number;
+}
+
+/** The four numbers of a slider, or null when one is missing or they do not make a range. */
+const sliderRangeOf = (slider: Record<string, unknown>): ISliderRange | null => {
+  const { from, to, step, start } = slider;
+  if (!isFiniteNumber(from) || !isFiniteNumber(to) || !isFiniteNumber(step) || !isFiniteNumber(start)) return null;
+  return from < to && step > 0 ? { from, to, step, start } : null;
+};
+
+/** A setting by name; a name the chart does not have is not found on the prototype either. */
+const settingOf = (settings: ExploreSettings, name: string) =>
+  Object.prototype.hasOwnProperty.call(settings, name) ? settings[name] : undefined;
+
+/** One slider: a setting the chart has, a range inside that setting's limits, and a start on a stop. */
+const checkSlider = (errors: string[], slider: unknown, path: string, settings: ExploreSettings) => {
+  if (!isRecord(slider) || !isText(slider.name, 20) || !isText(slider.label, 60)) {
+    errors.push(`${path}: needs "name" and "label".`);
+    return;
+  }
+  const limits = settingOf(settings, slider.name);
+  if (!limits) {
+    errors.push(`${path}.name: this chart has ${Object.keys(settings).join(', ')}.`);
+    return;
+  }
+  const range = sliderRangeOf(slider);
+  if (!range) {
+    errors.push(`${path}: needs numbers "from" below "to", "step" above 0, and "start".`);
+    return;
+  }
+  const { from, to, step, start } = range;
+  const faults: [boolean, string][] = [
+    [from < limits.min || to > limits.max, `"${slider.name}" runs from ${limits.min} to ${limits.max}.`],
+    [limits.isWhole && ![from, step].every(Number.isInteger), `"${slider.name}" moves in whole numbers.`],
+    [(to - from) / step > PROBLEM_LIMITS.sliderStops, `at most ${PROBLEM_LIMITS.sliderStops} stops.`],
+    [!isOnStep(to, from, step), '"step" must divide the range evenly.'],
+    [start < from || start > to || !isOnStep(start, from, step), '"start" must be a stop between "from" and "to".'],
+  ];
+  faults.filter(([isWrong]) => isWrong).forEach(([, message]) => errors.push(`${path}: ${message}`));
+};
+
+const checkFixed = (errors: string[], fixed: unknown, settings: ExploreSettings, moved: string[]) => {
+  if (fixed === undefined) return;
+  if (!isRecord(fixed)) {
+    errors.push('fixed: must be an object of setting → number.');
+    return;
+  }
+  Object.entries(fixed).forEach(([name, value]) => {
+    const limits = settingOf(settings, name);
+    if (!limits) errors.push(`fixed.${name}: this chart has ${Object.keys(settings).join(', ')}.`);
+    else if (moved.includes(name)) errors.push(`fixed.${name}: a slider already moves it.`);
+    else if (
+      !isFiniteNumber(value) ||
+      value < limits.min ||
+      value > limits.max ||
+      (limits.isWhole && !Number.isInteger(value))
+    ) {
+      errors.push(`fixed.${name}: a ${limits.isWhole ? 'whole ' : ''}number from ${limits.min} to ${limits.max}.`);
+    }
+  });
+};
+
+/** The marked slider's right value: on the slider, and not where its thumb already starts. */
+const checkExploreAnswer = (errors: string[], raw: Record<string, unknown>, first: unknown) => {
+  const target = isText(raw.answer, 40) ? compile(raw.answer, [])?.evaluate({}) : undefined;
+  if (target === undefined || !Number.isFinite(target)) {
+    errors.push("answer: is needed, as the first slider's right value.");
+    return;
+  }
+  const range = isRecord(first) ? sliderRangeOf(first) : null;
+  if (!range) return;
+  const tolerance = isFiniteNumber(raw.tolerance) ? raw.tolerance : 0;
+  if (target < range.from || target > range.to) errors.push('answer: must lie on the first slider.');
+  else if (exploreStopNear(range, target, tolerance) === null) {
+    errors.push('answer: no stop of the first slider is within "tolerance" of it.');
+  }
+  if (Math.abs(range.start - target) <= tolerance + 1e-9) {
+    errors.push('sliders[0].start: is already a right answer; start somewhere else.');
+  }
+};
+
+const checkExploreData = (chart: keyof typeof EXPLORE_SETTINGS, data: unknown): string[] => {
+  const reads = EXPLORE_DATA[chart];
+  if (!reads) return data === undefined ? [] : ['data: this chart does not read it.'];
+  const isData =
+    Array.isArray(data) &&
+    data.every(isFiniteNumber) &&
+    (!reads.isPairs || data.length % 2 === 0) &&
+    data.length >= reads.min &&
+    data.length <= reads.max;
+  if (isData && chart === 'shuffle' && new Set(data).size === 1) return ['data: the values must not all be equal.'];
+  return isData
+    ? []
+    : [`data: this chart needs ${reads.min} to ${reads.max} numbers${reads.isPairs ? ', as x, y pairs' : ''}.`];
+};
+
+/** Settings that limit each other: a count of successes within its trials, a split inside the data. */
+const checkExploreTogether = (errors: string[], raw: Record<string, unknown>, settings: ExploreSettings) => {
+  const list = (Array.isArray(raw.sliders) ? raw.sliders : []).filter(isRecord);
+  const sliders = list.map(sliderRangeOf);
+  const names = list.map((slider) => String(slider.name));
+  const fixed = isRecord(raw.fixed) ? raw.fixed : {};
+  const edgeOf = (name: string, edge: 'from' | 'to'): number => {
+    const slider = sliders[names.indexOf(name)];
+    if (slider) return slider[edge];
+    return isFiniteNumber(fixed[name]) ? fixed[name] : settings[name].default;
+  };
+  const has = (name: string) => settingOf(settings, name) !== undefined;
+  if (has('k') && has('n') && edgeOf('k', 'to') > edgeOf('n', 'from')) errors.push('k: cannot go above "n".');
+  if (has('split') && Array.isArray(raw.data) && edgeOf('split', 'to') > raw.data.length - 1) {
+    errors.push('split: must leave at least one value in the second group.');
+  }
+};
+
+const checkExplore = (errors: string[], raw: Record<string, unknown>) => {
+  if (raw.params !== undefined) errors.push('params: an explore problem has sliders instead.');
+  const chart = (EXPLORE_CHARTS as readonly string[]).includes(String(raw.chart))
+    ? (raw.chart as keyof typeof EXPLORE_SETTINGS)
+    : null;
+  if (!chart) {
+    errors.push(`chart: must be one of ${EXPLORE_CHARTS.join(', ')}.`);
+    return;
+  }
+  const settings = EXPLORE_SETTINGS[chart];
+  const sliders = raw.sliders;
+  if (!Array.isArray(sliders) || !sliders.length || sliders.length > PROBLEM_LIMITS.sliders) {
+    errors.push(`sliders: a list of 1 to ${PROBLEM_LIMITS.sliders}.`);
+    return;
+  }
+  sliders.forEach((slider, index) => checkSlider(errors, slider, `sliders[${index}]`, settings));
+  const moved = sliders.map((slider) => (isRecord(slider) ? String(slider.name) : ''));
+  if (new Set(moved).size !== moved.length) errors.push('sliders: each moves a different setting.');
+  checkFixed(errors, raw.fixed, settings, moved);
+  errors.push(...checkExploreData(chart, raw.data));
+  if (!errors.length) checkExploreTogether(errors, raw, settings);
+  checkExploreAnswer(errors, raw, sliders[0]);
+};
+
 const KIND_CHECKS: Record<(typeof PROBLEM_KINDS)[number], (errors: string[], raw: Record<string, unknown>) => void> = {
   input: checkInput,
   numberline: checkNumberLine,
+  explore: checkExplore,
 };
 
 /** Checks one problem spec, a JSON string or a parsed value, reporting every fault with its path. */
@@ -274,7 +430,10 @@ export const gradeProblem = (problem: IProblem, values: ProblemValues, response:
   const tolerance = problem.tolerance ?? 0;
   const accepted = problem.kind === 'input' ? [problem.answer, ...(problem.accept ?? [])] : [problem.answer];
   const target = evaluateProblemExpression(problem.answer, values);
-  const expected = target === null ? problem.answer : formatExpected(problem.answer, target);
+  // An explore answer is shown as a stop the slider can reach.
+  const stop =
+    problem.kind === 'explore' && target !== null ? exploreStopNear(problem.sliders[0], target, tolerance) : null;
+  const expected = target === null ? problem.answer : formatExpected(problem.answer, stop ?? target);
   if (!response.trim()) return { isCorrect: false, expected, mistake: '' };
   const isCorrect = accepted.some((answer) => isSameAnswer(answer, response, values, tolerance));
   const mistake = isCorrect

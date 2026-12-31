@@ -14,7 +14,7 @@ The blocks themselves (syntax, what each renders as, how Markdown converts) are 
 
 Lessons are played one screen at a time in a full-screen player (`.claude/plans/BRILLIANT_COURSES.md`
 §4): each `##` heading is a screen, a question waits for **Check**, a sheet says what the answer
-shows, and **Continue** moves on. So a lesson is a short run of things to *do*, not a page to read.
+shows, and **Continue** moves on. So a lesson is a short run of things to _do_, not a page to read.
 This replaced "learn, then play" (concepts and practice alternating on long pages) after the
 Fractions pilot.
 
@@ -56,17 +56,18 @@ A `::: concept` on an Idea screen teaches one idea, **after** the learner has tr
 
 ## 3. Questions (practice)
 
-| Block | Use it for |
-| --- | --- |
-| `::: check skill=… hint="…"` | choose one answer; **exactly one `[x]`**; ` :: note` after each wrong option; the "why" after `---` |
-| ` ```problem ` `input` | type a number, a fraction or a word; `params` give fresh numbers; `mistakes` give notes on likely wrong answers |
-| ` ```problem ` `numberline` | place a point on a line from `from` to `to` in steps of `step` |
-| `::: steps` | a form or derivation built one change at a time (bold the part that changes) |
-| `::: sentence` | a sentence as coloured tiles by role (doer, action, object, place, time…) |
-| `::: soundboard` / `::: soundmap` | sounds to tap and hear, a whole closed set at once |
-| `::: picture` | labelled points on a figure; `mode=find` turns it into "tap the …" |
-| `::: say` | lines the learner says aloud (every lesson has one in a language course) |
-| `::: listening … transcript=hidden` | a dialogue or passage heard first, then a check about it |
+| Block                               | Use it for                                                                                                                                                                                                                                                                                            |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `::: check skill=… hint="…"`        | choose one answer; **exactly one `[x]`**; ` :: note` after each wrong option; the "why" after `---`                                                                                                                                                                                                   |
+| ` ```problem ` `input`              | type a number, a fraction or a word; `params` give fresh numbers; `mistakes` give notes on likely wrong answers                                                                                                                                                                                       |
+| ` ```problem ` `numberline`         | place a point on a line from `from` to `to` in steps of `step`                                                                                                                                                                                                                                        |
+| ` ```problem ` `explore`            | a chart redrawn as the learner drags a slider (`outlier`, `normal`, `binomial`, `bayes`, `sampling`, `threshold`, `likelihood`, `posterior`, `fit`, `point`, `complexity`), or grown by a "draw more" button (`flips`, `means`, `intervals`, `shuffle`); the answer is where the first slider is left |
+| `::: steps`                         | a form or derivation built one change at a time (bold the part that changes)                                                                                                                                                                                                                          |
+| `::: sentence`                      | a sentence as coloured tiles by role (doer, action, object, place, time…)                                                                                                                                                                                                                             |
+| `::: soundboard` / `::: soundmap`   | sounds to tap and hear, a whole closed set at once                                                                                                                                                                                                                                                    |
+| `::: picture`                       | labelled points on a figure; `mode=find` turns it into "tap the …"                                                                                                                                                                                                                                    |
+| `::: say`                           | lines the learner says aloud (every lesson has one in a language course)                                                                                                                                                                                                                              |
+| `::: listening … transcript=hidden` | a dialogue or passage heard first, then a check about it                                                                                                                                                                                                                                              |
 
 - **One right pick solves a check**, so never write "pick all that apply". Two `[x]` options are
   fine only when each alone is a complete right answer (2/3 and 4/6).
