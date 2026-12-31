@@ -160,7 +160,7 @@ in `@repo/shared/utils` (`utils/graph/expression.util.ts`, `sample.util.ts`).
   display equation, or under the paragraph that holds an inline one, since a canvas cannot sit in
   a line. It shows the equation, the graph and a full-screen button; the popup (`GraphModal`) has
   the sliders, colours and downloads. Like a scene, it is drawn only near the screen, falls back
-  to the cube button (`GraphButton`) under 320px, stops click and key events so it never selects
+  to the cube button (`GraphButton`) under 260px, stops click and key events so it never selects
   an answer option, and is left out of print. The viewer (`src/graph/` on the shared engine in
   `src/three/`, three.js) is a lazy chunk.
 - **Editor**: the cube in the equation panel's header opens `equation/GraphPanel.tsx`, pre-filled by
@@ -180,7 +180,7 @@ scene written by hand or imported). Both are strings, as node attributes must be
 - **Reading view**: `content/SceneCard.tsx` — the scene plays inline (title, scene, step bar) once it
   scrolls near and is let go when it scrolls far off, so only nearby scenes hold a WebGL context;
   the wheel scrolls the page and a vertical swipe scrolls it on a phone. The toolbar, read-out,
-  sliders and downloads are only in the full-screen popup. Where the content is narrower than 320px
+  sliders and downloads are only in the full-screen popup. Where the content is narrower than 260px
   (a two-up answer option) it falls back to a card with "Open in 3D". In print the card holds a
   still of the first step (`scene/ScenePrintStill.tsx`).
 - **Editor**: "3D scene" in the toolbar opens `scene/SceneDialog.tsx` — the template gallery, a form

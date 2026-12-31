@@ -99,7 +99,11 @@ export const MathRender = ({ latex, displayMode = false, className }: IMathRende
       // punctuation jumps to the wrong end. An explicit `dir` also makes the element a bidi isolate
       // under the HTML UA stylesheet, which is what keeps it from disturbing the text either side.
       dir="ltr"
-      className={cn(displayMode && 'block overflow-x-auto py-1 text-center', className)}
+      // A long equation wraps at its operators on a narrow screen; one that cannot still scrolls.
+      className={cn(
+        displayMode && 'block overflow-x-auto py-1 text-center [&_.katex-base]:my-[0.2em] [&_.katex]:whitespace-normal',
+        className,
+      )}
       // The markup is KaTeX's own output for a LaTeX string, produced with `trust: false`, so no
       // author-supplied text reaches the DOM unescaped. This is the one place in the content
       // pipeline that injects HTML, and it is why `trust` must never be turned on.

@@ -2,8 +2,11 @@ import { CubeIcon } from '@phosphor-icons/react';
 import { type RefObject, useEffect, useState } from 'react';
 import { Spinner } from '../core/Spinner';
 
-/** Narrower than this (a two-up answer option), a scene or graph opens from a button instead. */
-export const INLINE_MIN_WIDTH = 320;
+/**
+ * Narrower than this (a two-up answer option), a scene or graph opens from a button instead. A
+ * concept box on a 360 px phone is about 275 px wide, and shows it inline.
+ */
+export const INLINE_MIN_WIDTH = 260;
 
 /** True while `ref` is within a screen of the viewport, so only nearby views hold a WebGL context. */
 export const useIsNearViewport = (ref: RefObject<HTMLElement | null>): boolean => {
