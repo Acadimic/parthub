@@ -3,6 +3,7 @@ import { type AttachmentDto } from '@repo/shared/contracts';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { CourseItemType, CourseOutlineTab, LessonViewMode, QuestionType, StorageKey } from '../enums';
+import { readLessonViewMode, writeLessonViewMode } from '../utils/helpers/lesson-pages';
 
 /**
  * What the learner currently has selected. **Ids and plain values only.**
@@ -134,8 +135,7 @@ const INITIAL = {
   selectedLessonPageIndex: 0,
   // On the server there is nothing to read; on the client the stored choice has to be in place
   // before the reader mounts, or a full-view learner's first topic is marked as read in passing.
-  // Every lesson starts in Play (BRILLIANT_COURSES.md §4b); another view is for the lesson on screen only.
-  lessonViewMode: LessonViewMode.PLAY,
+  lessonViewMode: typeof window === 'undefined' ? LessonViewMode.READER : readLessonViewMode(),
 };
 
 export const useSelectorStore = create<ISelectorState>()((set) => ({
@@ -167,11 +167,7 @@ export const useSelectorStore = create<ISelectorState>()((set) => ({
   },
   // Picking a lesson or a test takes the content area back from the course notes.
   setSelectedMaterialId: (value) => {
-    set((state) => ({
-      selectedMaterialId: value,
-      isCourseNotesOpen: false,
-      ...(value && value !== state.selectedMaterialId ? { lessonViewMode: LessonViewMode.PLAY } : {}),
-    }));
+    set({ selectedMaterialId: value, isCourseNotesOpen: false });
   },
   setSelectedCourseId: (value) => {
     set({ selectedCourseId: value });
@@ -229,6 +225,7 @@ export const useSelectorStore = create<ISelectorState>()((set) => ({
   },
   setLessonViewMode: (value) => {
     set({ lessonViewMode: value });
+    writeLessonViewMode(value);
   },
   removeSelectedTestPaperId: () => {
     set({ selectedTestPaperId: '' });
@@ -280,7 +277,8 @@ export const useSelectorStore = create<ISelectorState>()((set) => ({
   },
 
   reset: () => {
-    set(INITIAL);
+    // The lesson view is a choice for the device, not part of the selection.
+    set((state) => ({ ...INITIAL, lessonViewMode: state.lessonViewMode }));
   },
 }));
 

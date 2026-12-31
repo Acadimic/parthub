@@ -204,8 +204,9 @@ is agreed before any component is built.
 
 ## 10. Built — phase B, the lesson player (2026-12-28, uncommitted)
 
-- **Play is a lesson view mode** (`LessonViewMode.PLAY`), first in the view toggle, and the default
-  for a learner with no saved choice; topics and full view stay one tap away. The player
+- **Play is a lesson view mode** (`LessonViewMode.PLAY`), first in the view toggle. Topics is
+  the default for a learner with no saved choice; whichever view they pick is saved on the device
+  and used for every lesson after it (changed 2026-12-31). The player
   (`apps/learning/src/modules/lesson-player/`) opens full screen over the course view, reusing its
   loading, page split and navigation. Close (or Escape) goes to the topic reader on the same topic.
 - **Rhythm:** each topic is a screen. A quick check or problem on it waits for the big **Check**; a
@@ -391,9 +392,9 @@ authored or stored separately: edit a lesson and its notes change with it. QA1 v
 - **2026-12-29:** the per-module "Module notes" row in Contents removed at Manish's request; only the Course notes row remains there.
 - **2026-12-29:** the Course notes row also tops the **Tests** tab (same row, opens the notes in the content area).
 - **2026-12-29:** "Course notes" renamed **Quick revision** everywhere a learner sees it (Contents/Tests row, heading, Notes page title, course-page button, Print menu, printout). Code names and the /notes route unchanged.
-- **Player, 2026-12-29 (Manish):** every lesson now **starts in Play**; Topics / Full / closing the
-  player apply to the lesson on screen only (the remembered `lesson-view-mode` is no longer read or
-  written; `setSelectedMaterialId` resets to PLAY on a new lesson). **Back** button beside
+- **Player, 2026-12-29 (Manish):** ~~every lesson starts in Play~~, replaced 2026-12-31: Topics is
+  the default, and the chosen view (closing the player chooses Topics) is kept in `lesson-view-mode`
+  and applies to every lesson, next or previous. **Back** button beside
   Check/Continue (`PlayerActions`), and the progress strip's segments are buttons: any screen
   already reached can be reopened, ones not reached stay locked.
 - **Quick revision printout, 2026-12-29:** now has a cover (`PrintNotesCover` in @repo/ui/print: logo, "Quick revision · standards · subjects", course name, Levels/Lessons/Cards tiles, Made with Acadimic + print date), each level on its own page under `PrintDocHeader` ("Level 02 · Quick revision" / theme / Lessons, Cards), and the closing panel with the course link. The watermark was already there (print-only, from `PrintShell`).

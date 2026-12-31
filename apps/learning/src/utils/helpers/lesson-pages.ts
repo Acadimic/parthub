@@ -2,7 +2,7 @@ import { type AttachmentDto, type MaterialDto } from '@repo/shared/contracts';
 import { MAX_TOPIC_LEVEL, isVideoAttachment, listConceptCards, splitRichTextIntoSections } from '@repo/shared/utils';
 import { type ICourseModuleFields } from '@repo/shared/interfaces';
 import { type ILessonPage } from '@interfaces';
-import { StorageKey } from '../../enums';
+import { LessonViewMode, StorageKey } from '../../enums';
 
 const toAttachmentPage = (attachment: AttachmentDto): ILessonPage => ({
   kind: 'attachment',
@@ -60,6 +60,17 @@ export const getLessonPageTitle = (page: ILessonPage, lessonName: string): strin
   const title = page.title || lessonName;
   return page.kind === 'section' && page.parentTitle ? `${page.parentTitle} · ${title}` : title;
 };
+
+const isLessonViewMode = (value: string | null): value is LessonViewMode =>
+  Object.values<string | null>(LessonViewMode).includes(value);
+
+/** The view the learner last chose on this device; one topic at a time until they choose. */
+export const readLessonViewMode = (): LessonViewMode => {
+  const stored = localStorage.getItem(StorageKey.LESSON_VIEW_MODE);
+  return isLessonViewMode(stored) ? stored : LessonViewMode.READER;
+};
+
+export const writeLessonViewMode = (mode: LessonViewMode) => localStorage.setItem(StorageKey.LESSON_VIEW_MODE, mode);
 
 /** Page keys a learner has opened, by material, by user — one browser may serve two learners. */
 type ViewedLessonPages = Record<string, Record<string, string[]>>;
