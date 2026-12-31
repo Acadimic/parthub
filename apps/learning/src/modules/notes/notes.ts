@@ -1,4 +1,5 @@
-import { type ILessonNotes } from '@repo/shared/utils';
+import { type IRichText } from '@repo/shared/interfaces';
+import { type ILessonNotes, richTextOfCards } from '@repo/shared/utils';
 import { useSelectorStore } from '@stores';
 import { useRouter } from 'next/router';
 
@@ -36,6 +37,39 @@ export const groupNotesByLevel = (notes: ILessonNotes[]): INotesLevel[] => {
 
 export const countCards = (lessons: ILessonNotes[]): number =>
   lessons.reduce((sum, lesson) => sum + lesson.cards.length, 0);
+
+/** One card of the course's revision, with its place in the course and in its level. */
+export interface IRevisionCard {
+  key: string;
+  content: IRichText;
+  lesson: ILessonNotes;
+  level: INotesLevel;
+  /** The level's first card in the whole course's sequence, and how many cards the level has. */
+  levelStart: number;
+  levelSize: number;
+}
+
+/** Every card of the course in reading order, for the views that show one at a time. */
+export const listRevisionCards = (levels: INotesLevel[]): IRevisionCard[] => {
+  const cards: IRevisionCard[] = [];
+  levels.forEach((level) => {
+    const levelStart = cards.length;
+    const levelSize = countCards(level.lessons);
+    level.lessons.forEach((lesson) =>
+      lesson.cards.forEach((card, index) =>
+        cards.push({
+          key: `${lesson.material}:${index}`,
+          content: richTextOfCards([card]),
+          lesson,
+          level,
+          levelStart,
+          levelSize,
+        }),
+      ),
+    );
+  });
+  return cards;
+};
 
 /** Opens a lesson from its notes, in the learning view. */
 export const useOpenNotesLesson = (courseId: string) => {

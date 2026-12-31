@@ -1,8 +1,9 @@
 import { Button } from '@repo/ui/app';
-import { useSpeech } from '@repo/ui/content';
+import { stopSpeech, useSpeech } from '@repo/ui/content';
 import { cn } from '@repo/ui/lib';
 import { FireIcon, SpeakerHighIcon, StopIcon, XIcon } from '@phosphor-icons/react';
 import { useAttemptStore } from '@stores';
+import { useEffect } from 'react';
 
 interface IProps {
   /** Screens in the lesson, and the one on screen (its count once the lesson is finished). */
@@ -10,6 +11,7 @@ interface IProps {
   current: number;
   /** What the speaker reads: the screen's lines, or none on a screen with nothing to read. */
   lines: string[];
+  /** Names the screen; the voice stops when it changes, and when the player closes. */
   speechKey: string;
   /** Screens up to this index have been reached and can be gone back to from the strip. */
   reached: number;
@@ -27,6 +29,7 @@ const MAX_SEGMENTS = 16;
 export const PlayerTopBar = ({ total, current, lines, speechKey, reached, onGoTo, onClose }: IProps) => {
   const { status, play, stop } = useSpeech(`player:${speechKey}`);
   const isReading = status !== 'idle';
+  useEffect(() => stopSpeech, [speechKey]);
   const isSegmented = total <= MAX_SEGMENTS;
   const streak = useAttemptStore((state) => state.summary?.streak ?? 0);
   return (
@@ -43,7 +46,7 @@ export const PlayerTopBar = ({ total, current, lines, speechKey, reached, onGoTo
       <div
         className="flex flex-1 gap-1"
         role={isSegmented ? 'group' : 'progressbar'}
-        aria-label={isSegmented ? `Lesson screens, ${current} of ${total}` : 'Lesson progress'}
+        aria-label={isSegmented ? `Screens, ${current} of ${total}` : 'Progress'}
         aria-valuemin={isSegmented ? undefined : 0}
         aria-valuemax={isSegmented ? undefined : total}
         aria-valuenow={isSegmented ? undefined : current}

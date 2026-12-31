@@ -5,12 +5,12 @@ import { useCourse } from '@hooks/course.hook';
 import { useLessonReader } from '@hooks/lesson-reader.hook';
 import { AttachmentContent } from '@modules/courses/components/course-modules/content/AttachmentContent';
 import { speechLinesOf } from '@repo/shared/utils';
-import { type IMaterial, useAttemptStore, useCourseStore, useSelectorLookups, useSelectorStore } from '@stores';
+import { type IMaterial, useAttemptStore, useCourseStore, useSelectorLookups } from '@stores';
 import { getItemName } from '@utils/helpers';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { FeedbackSheet, type SheetTone } from './components/FeedbackSheet';
 import { PlayerFinish } from './components/PlayerFinish';
+import { PlayerFrame } from './components/PlayerFrame';
 import { PlayerTopBar } from './components/PlayerTopBar';
 import { PlayerActions } from './components/PlayerActions';
 import { useScreenQuestions } from './use-screen-questions';
@@ -135,27 +135,6 @@ export const LessonPlayer = ({ material }: IProps) => {
     if (page) useCourseStore.getState().markLessonPageViewed(material._id, page.key);
   }, [screenKey]);
 
-  // The course view behind stays mounted; while the player is open nothing in it can take focus,
-  // and Escape closes the player wherever focus has fallen (a screen change drops it to the body).
-  // Focus moves into the player as it opens: the page behind goes inert and would drop it to the body.
-  const dialog = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    dialog.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    const app = document.getElementById('__next');
-    app?.setAttribute('inert', '');
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') useSelectorStore.getState().setLessonViewMode(LessonViewMode.READER);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      app?.removeAttribute('inert');
-      document.removeEventListener('keydown', onKey);
-    };
-  }, []);
-
   const finish = () => {
     setIsFinished(true);
     setReached(pages.length - 1);
@@ -217,8 +196,6 @@ export const LessonPlayer = ({ material }: IProps) => {
     goToPage(firstScreen);
   };
 
-  if (typeof document === 'undefined') return null;
-
   let action: ReactNode = null;
   if (sheet) {
     action = (
@@ -276,20 +253,13 @@ export const LessonPlayer = ({ material }: IProps) => {
     body = <AttachmentScreen page={screen} />;
   }
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none"
-      ref={dialog}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label={material.name}
-    >
+  return (
+    <PlayerFrame label={material.name} onClose={close}>
       <PlayerTopBar
         total={pages.length - firstScreen}
         current={isFinished ? pages.length - firstScreen : Math.max(pageIndex - firstScreen, 0) + 1}
         lines={lines}
-        speechKey={screenKey}
+        speechKey={isFinished ? 'finish' : screenKey}
         reached={Math.max(reached - firstScreen, 0)}
         onGoTo={(index) => goToScreen(index + firstScreen)}
         onClose={close}
@@ -303,7 +273,6 @@ export const LessonPlayer = ({ material }: IProps) => {
         {body}
       </div>
       {action}
-    </div>,
-    document.body,
+    </PlayerFrame>
   );
 };

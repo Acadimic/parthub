@@ -397,5 +397,10 @@ authored or stored separately: edit a lesson and its notes change with it. QA1 v
   and applies to every lesson, next or previous. **Back** button beside
   Check/Continue (`PlayerActions`), and the progress strip's segments are buttons: any screen
   already reached can be reopened, ones not reached stay locked.
+- **Quick revision one at a time, 2026-12-31:** the content area follows the lesson view: Topics shows
+  one card with a level picker and pager (`RevisionReader`), Play runs a level at a time full screen
+  (`RevisionPlayer`, on the shared `PlayerFrame`), Full is the old page. Reading only: no questions, no
+  XP. Possible next step: hide part of a card, then "I knew it" / "Review again". `/notes` and the
+  printout are unchanged.
 - **Quick revision printout, 2026-12-29:** now has a cover (`PrintNotesCover` in @repo/ui/print: logo, "Quick revision · standards · subjects", course name, Levels/Lessons/Cards tiles, Made with Acadimic + print date), each level on its own page under `PrintDocHeader` ("Level 02 · Quick revision" / theme / Lessons, Cards), and the closing panel with the course link. The watermark was already there (print-only, from `PrintShell`).
 - Quick revision printout: closing panel moved onto the last level's page (was a sheet of its own, leaving a gap / near-empty last page). The course printout still closes on a separate sheet.
