@@ -1,5 +1,5 @@
 import { type IDiscussionSource } from '@repo/shared/interfaces';
-import { type ILessonNotes, listConceptCards } from '@repo/shared/utils';
+import { type ILessonNotes } from '@repo/shared/utils';
 import { getTransformedBaseFields } from '@database/base.transform';
 import { MaterialService } from '@modules/material/material.service';
 import { MeetService } from '@modules/meet/meet.service';
@@ -521,17 +521,17 @@ export class CourseService {
     if (!(await this.canOpen(course))) throw new ForbiddenException('Enrol in this course to read its notes.');
     const courseModules = await this.courseModuleModel
       .find({ course: courseId, _deleted: { $ne: true } })
+      .select('name week subtitle materials')
       .sort({ day: 1 })
       .lean<CourseModuleDocument[]>();
     const ids = [...new Set(courseModules.flatMap((courseModule) => (courseModule.materials ?? []).map(String)))];
     const materials = new Map(
-      (await this.materialService.getByIds(course.org, ids)).map((material) => [material._id, material]),
+      (await this.materialService.getConceptCardsByIds(course.org, ids)).map((material) => [material._id, material]),
     );
     return courseModules.flatMap((courseModule) =>
       (courseModule.materials ?? []).flatMap((id) => {
         const material = materials.get(String(id));
-        const cards = listConceptCards(material?.content?.doc ?? null);
-        if (!material || !cards.length) return [];
+        if (!material?.cards.length) return [];
         return [
           {
             courseModule: String(courseModule._id),
@@ -540,7 +540,7 @@ export class CourseService {
             theme: courseModule.subtitle ?? '',
             material: material._id,
             name: material.name,
-            cards,
+            cards: material.cards,
           },
         ];
       }),

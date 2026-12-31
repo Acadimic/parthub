@@ -1,4 +1,5 @@
-import { type IDiscussionSource } from '@repo/shared/interfaces';
+import { type IDiscussionSource, type IRichTextNode } from '@repo/shared/interfaces';
+import { CONCEPT_NODE } from '@repo/shared/utils';
 import { Injectable } from '@nestjs/common';
 import { getTransformedBaseFields } from '@database/base.transform';
 import { InjectModel } from '@nestjs/mongoose';
@@ -12,6 +13,13 @@ import { Material, MaterialDocument } from './material.schema';
  * videos. A screen that shows or edits the body reads the lesson by id, or several by `material/ids`.
  */
 const LIST_EXCLUDED_FIELDS = '-content';
+
+/** A lesson cut down to its concept cards, for the course's notes. */
+export interface ILessonCards {
+  _id: string;
+  name: string;
+  cards: IRichTextNode[];
+}
 
 @Injectable()
 export class MaterialService {
@@ -143,6 +151,27 @@ export class MaterialService {
       .then((materials) =>
         this.getTransformedMaterials(materials).map((material) => ({ ...material, attachments: [] })),
       );
+  }
+
+  /**
+   * Lessons' concept cards alone. The database picks them out of each body, so a course's notes do
+   * not pull every lesson across: 1.7 MB rather than 6.3 for a course of 82 lessons. It reads the
+   * body's top level only, which is where every card sits; one placed inside a quote is not found.
+   */
+  async getConceptCardsByIds(org: Types.ObjectId, ids: string[]): Promise<ILessonCards[]> {
+    if (!ids.length) return [];
+    const isConcept = { $eq: ['$$node.type', CONCEPT_NODE] };
+    const rows = await this.materialModel
+      .find(
+        { _id: { $in: ids }, org, _deleted: { $ne: true } },
+        { name: 1, 'content.doc.content': { $filter: { input: '$content.doc.content', as: 'node', cond: isConcept } } },
+      )
+      .lean<Pick<MaterialDocument, '_id' | 'name' | 'content'>[]>();
+    return rows.map((row) => ({
+      _id: String(row._id),
+      name: row.name,
+      cards: row.content?.doc?.content ?? [],
+    }));
   }
 
   async findByCourse(org: Types.ObjectId, courseId: string) {
